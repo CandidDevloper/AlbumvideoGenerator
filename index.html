@@ -57,15 +57,31 @@ body:not(.mobile) #player canvas{flex:1;min-height:0;object-fit:contain;backgrou
 body:not(.mobile) .row{margin-top:8px}
 body:not(.mobile) #thumbs{flex:none;margin-top:8px}body:not(.mobile) #thumbs div{width:120px;font-size:11px;white-space:nowrap}
 body:not(.mobile) #thumbs button{padding:0 9px}
+/* v9 theme: midnight navy and champagne gold */
+:root{--ink:#f4ecdc;--glass:rgba(255,255,255,.045);--edge:rgba(214,180,112,.28);--base:#0b0f1a;color-scheme:dark}
+body{background:radial-gradient(ellipse at 50% -10%,#24304d,transparent 65%),var(--base);background-attachment:fixed}
+h1{color:#e6c88a;letter-spacing:.02em}
+.glass{background:linear-gradient(160deg,rgba(32,41,64,.82),rgba(17,22,36,.88));box-shadow:inset 0 1px 0 rgba(255,236,190,.1),0 18px 40px #0008}
+option{color:#f4ecdc;background:#171d2e}
+button.main,button.on{background:linear-gradient(180deg,#ecd29a,#c39a52);color:#1a1408;border-color:#f0dcae}
+#player button.main{color:#1a1408}
+input,select{background:rgba(5,8,16,.45)}
+input[type=checkbox],input[type=range]{accent-color:#d9b56a}
+input::file-selector-button{background:rgba(214,180,112,.16);color:#f0d9a6;border:1px solid var(--edge)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f0dcae}
+#sw{flex-wrap:wrap}#sw button.on{outline:2px solid #fff;outline-offset:1px}
 </style></head><body>
-<header><h1>Album Video Studio <small style="font-size:13px">v7</small></h1><div><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
+<header><h1>Album Video Studio <small style="font-size:13px">v9</small></h1><div><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
 <main>
 <section class="glass">
 <label>Album sheets (JPEG)<br><input type="file" id="files" accept="image/jpeg,image/png" multiple></label>
 <label>Cover page<br><input type="file" id="cover" accept="image/jpeg,image/png"></label>
-Background<div id="sw"></div><select id="bg" hidden><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+Background<div id="sw"></div><input type="hidden" id="bg" value="0">
+<label>Border style<select id="border"><option value="double">Classic double line</option><option value="corners">Royal corners</option><option value="pearls">Pearl string</option><option value="deco">Art deco</option><option value="vine">Floral vines</option><option value="frame">Broad frame</option><option value="none">No border</option></select></label>
+<label>Border colour<select id="bcol"><option value="#d9b56a">Gold</option><option value="#d5dbe4">Silver</option><option value="#e3a58f">Rose gold</option><option value="#fffaf0">Ivory</option></select></label>
 <label hidden>Own background photo<br><input type="file" id="bgfile" accept="image/*"></label>
-<label>Song (MP3, M4A or WAV)<input type="file" id="song" accept="audio/*"></label>
+<label>Music<select id="music"><option value="piano">Gentle piano (built in)</option><option value="lullaby">Soft lullaby (built in)</option><option value="festive">Happy celebration (built in)</option><option value="own">My own song</option><option value="none">No music</option></select></label>
+<label>My own song (MP3, M4A or WAV)<input type="file" id="song" accept="audio/*"></label>
 </section>
 <section class="glass" id="opts">
 <label>Opening title<input id="title" placeholder="Saanvi’s First Year Journey"></label>
@@ -112,19 +128,51 @@ function timeline(){
 }
 const total=()=>timeline().reduce((a,s)=>a+s.d,0);
 
+// name, centre colour, edge colour, accent, pattern
+const BG=[['Royal maroon','#7a1f38','#1c050c','#e2b866','bokeh'],['Midnight gold','#1d2b5c','#050814','#e8c477','bokeh'],
+['Emerald palace','#14594a','#031712','#d9bd72','damask'],['Ivory champagne','#fff8ea','#cdb48c','#8d6a2f','bokeh'],
+['Purple velvet','#54206b','#12041c','#e6c27a','curtain'],['Black and gold','#2a2620','#050403','#d9ae55','rays'],
+['Rose blush','#ffe9e6','#d99a9c','#fff6ee','bokeh'],['Pearl marble','#ffffff','#d9d6d0','#a8946a','marble'],
+['Sapphire stage','#1f5fa8','#04112b','#bfe0ff','rays'],['Red curtain','#a3141f','#2a0206','#ffcf7a','curtain']],OWN=BG.length;
 function background(c,W,H){
   const v=+$('bg').value;
-  if(v==4&&own){const k=Math.max(W/own.width,H/own.height);
-    c.drawImage(own,(W-own.width*k)/2,(H-own.height*k)/2,own.width*k,own.height*k);return}
-  const [a,b,g]=[['#7a1f38','#1c050c','#e2b866'],['#1d2b5c','#050814','#e8c477'],['#14594a','#031712','#d9bd72'],['#fff8ea','#cdb48c','#8d6a2f']][v]||['#7a1f38','#1c050c','#e2b866'];
+  if(v===OWN&&own){const k=Math.max(W/own.width,H/own.height);
+    c.drawImage(own,(W-own.width*k)/2,(H-own.height*k)/2,own.width*k,own.height*k);border(c,W,H);return}
+  const [,a,b,g,kind]=BG[v]||BG[0];
   const r=c.createRadialGradient(W/2,H*.4,0,W/2,H/2,W*.65);r.addColorStop(0,a);r.addColorStop(1,b);
   c.fillStyle=r;c.fillRect(0,0,W,H);
-  c.fillStyle=g;
-  for(let i=0;i<70;i++){const x=(i*373.7)%1000/1000*W,y=(i*617.3)%1000/1000*H;
-    c.globalAlpha=.08+(i%5)*.03;c.beginPath();c.arc(x,y,W*(.002+(i%7)*.0015),0,7);c.fill()}
-  c.globalAlpha=.8;c.strokeStyle=g;c.lineWidth=W*.0015;
-  for(const m of [.018,.026])c.strokeRect(W*m,W*m,W*(1-2*m),H-2*W*m);
-  c.globalAlpha=1;
+  c.save();c.fillStyle=c.strokeStyle=g;
+  if(kind==='bokeh')for(let i=0;i<70;i++){c.globalAlpha=.08+(i%5)*.03;c.beginPath();c.arc((i*373.7)%1000/1000*W,(i*617.3)%1000/1000*H,W*(.002+(i%7)*.0015),0,7);c.fill()}
+  if(kind==='rays'){c.globalAlpha=.07;for(let i=-5;i<=5;i++){c.beginPath();c.moveTo(W/2,-H*.2);c.lineTo(W/2+i*W*.16-W*.035,H);c.lineTo(W/2+i*W*.16+W*.035,H);c.fill()}}
+  if(kind==='damask'){c.globalAlpha=.14;c.lineWidth=W*.001;const d=W/16;
+    for(let y=0;y<H+d;y+=d)for(let x=0;x<W+d;x+=d){c.beginPath();c.moveTo(x,y-d/2);c.quadraticCurveTo(x,y,x+d/2,y);c.quadraticCurveTo(x,y,x,y+d/2);c.quadraticCurveTo(x,y,x-d/2,y);c.quadraticCurveTo(x,y,x,y-d/2);c.stroke()}}
+  if(kind==='curtain')for(let i=0;i<14;i++){const x=i*W/14,f=c.createLinearGradient(x,0,x+W/14,0);
+    f.addColorStop(0,'rgba(0,0,0,.45)');f.addColorStop(.5,'rgba(255,255,255,.09)');f.addColorStop(1,'rgba(0,0,0,.45)');c.fillStyle=f;c.fillRect(x,0,W/14+1,H)}
+  if(kind==='marble'){c.globalAlpha=.22;for(let i=0;i<14;i++){c.lineWidth=W*(.0005+(i%4)*.0006);let x=(i*271)%1000/1000*W,y=0;c.beginPath();c.moveTo(x,y);
+    while(y<H){const nx=x+Math.sin(i*3+y/H*9)*W*.05;c.quadraticCurveTo(x+W*.03,y+H*.06,nx,y+H*.14);x=nx;y+=H*.14}c.stroke()}}
+  c.restore();border(c,W,H);
+}
+function border(c,W,H){
+  const style=$('border').value,col=$('bcol').value;if(style==='none')return;
+  const m=W*.02,u=W*.01;
+  c.save();c.strokeStyle=c.fillStyle=col;c.lineWidth=W*.0016;c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=W*.003;
+  const box=d=>c.strokeRect(d,d,W-2*d,H-2*d);
+  // draws one corner design, mirrored into all four corners
+  const corners=fn=>{for(const [x,y,sx,sy] of [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]]){c.save();c.translate(x,y);c.scale(sx,sy);fn();c.restore()}};
+  const dot=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+  if(style==='double'){box(m);box(m+u*.8)}
+  if(style==='frame'){c.lineWidth=u*1.3;box(u*.9);c.lineWidth=W*.0012;box(u*2.2)}
+  if(style==='corners'){box(m);corners(()=>{for(const k of [1,.65]){c.beginPath();c.moveTo(u*.7,u*9*k);c.bezierCurveTo(u*.7,u*3*k,u*3*k,u*.7,u*9*k,u*.7);c.stroke()}
+    c.beginPath();c.arc(u*3.2,u*3.2,u*1.1,0,7);c.stroke();dot(u*3.2,u*3.2,u*.45);dot(u*9.6,u*.7,u*.3);dot(u*.7,u*9.6,u*.3)})}
+  if(style==='pearls'){const step=u*1.5;for(let x=m;x<=W-m;x+=step){dot(x,m,u*.34);dot(x,H-m,u*.34)}
+    for(let y=m+step;y<H-m;y+=step){dot(m,y,u*.34);dot(W-m,y,u*.34)}}
+  if(style==='deco'){box(m);corners(()=>{for(const k of [2,3.5,5]){c.strokeRect(u*.6,u*.6,u*k,u*k)}
+    c.beginPath();for(const [x,y] of [[10,2],[9,9],[2,10]]){c.moveTo(u*.6,u*.6);c.lineTo(u*x,u*y)}c.stroke()})}
+  if(style==='vine'){box(m*.7);corners(()=>{for(const flip of [0,1]){c.save();if(flip){c.rotate(Math.PI/2);c.scale(1,-1)}
+    c.beginPath();c.moveTo(0,u*.8);c.bezierCurveTo(u*4,u*3,u*8,0,u*14,u*1.2);c.stroke();
+    for(let i=1;i<8;i++){c.beginPath();c.ellipse(u*i*1.7,u*(1.5+(i%2?.9:-.4)),u*.8,u*.3,i%2?.6:-.6,0,7);c.fill()}c.restore()}
+    for(let p=0;p<6;p++)dot(u*1.8+Math.cos(p*1.05)*u,u*1.8+Math.sin(p*1.05)*u,u*.55)})}
+  c.restore();
 }
 
 // half: 0 = left page, 1 = right page
@@ -242,15 +290,58 @@ const audio=()=>actx||(actx=new AudioContext({sampleRate:48000}));
 function quiet(){if(node){node.stop();node=null}}
 function sing(){quiet();if(!song||!playing)return;node=audio().createBufferSource();node.buffer=song;node.loop=true;node.connect(actx.destination);actx.resume();node.start(0,t%song.duration)}
 $('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{song=await audio().decodeAudioData(await f.arrayBuffer());$('status').textContent='Song added.';sing()}
+  try{own_song=await audio().decodeAudioData(await f.arrayBuffer());song=own_song;$('music').value='own';$('status').textContent='Song added.';sing()}
   catch{$('status').textContent='Could not open that song. Try an MP3.'}};
 function mode(m){document.body.classList.toggle('mobile',m);$('phone').classList.toggle('on',m);$('pc').classList.toggle('on',!m);
   document.querySelector('meta[name=viewport]').content=!m&&screen.width<760?'width=1100':'width=device-width,initial-scale=1'}
+// Original built-in music, composed here, so there is no licence or copyright claim
+const MOODS={
+  piano:{bpm:72,beats:4,bars:32,chords:'C G Am F F G Em Am C Em F G Dm G C C',arp:[0,1,2,3,2,1,2,1],pad:.05,beat:0},
+  lullaby:{bpm:66,beats:3,bars:32,chords:'F C Dm Bb F Bb C F Dm Am Bb F Gm C F F',arp:[0,1,2,3,2,1],pad:.06,beat:0},
+  festive:{bpm:104,beats:4,bars:48,chords:'D A Bm G D A G A G A Fm Bm G A D D',arp:[0,2,1,2,3,2,1,2],pad:.035,beat:.12}};
+const made={};let own_song=null,making=Promise.resolve();
+async function compose(m){
+  const beat=60/m.bpm,bar=beat*m.beats,len=bar*m.bars,sr=48000,o=new OfflineAudioContext(2,Math.ceil((len+4)*sr),sr);
+  const out=o.createGain(),verb=o.createConvolver(),wet=o.createGain(),ir=o.createBuffer(2,sr*2.5,sr);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
+  verb.buffer=ir;wet.gain.value=.35;out.connect(o.destination);out.connect(verb).connect(wet).connect(o.destination);
+  const wave=o.createPeriodicWave(new Float32Array(6),new Float32Array([0,1,.32,.14,.05,.02]));
+  function note(midi,at,dur,vol,soft){const a=o.createOscillator(),g=o.createGain();
+    if(!soft)a.setPeriodicWave(wave);a.frequency.value=440*Math.pow(2,(midi-69)/12);
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+(soft?dur*.3:.012));
+    g.gain.exponentialRampToValueAtTime(.001,at+dur);a.connect(g).connect(out);a.start(at);a.stop(at+dur)}
+  const names={C:0,D:2,E:4,F:5,G:7,A:9,Bb:10,B:11},ch=m.chords.split(' ');
+  const tunes=[[[0,2,2],[2,1,2]],[[0,3,1],[1,2,1],[2,1,2]],[[0,1,1.5],[1.5,2,.5],[2,3,2]],[[0,2,3]]];
+  for(let b=0;b<m.bars;b++){
+    const c=ch[b%ch.length],minor=c.endsWith('m'),root=48+names[minor?c.slice(0,-1):c],tri=[0,minor?3:4,7,12].map(x=>root+x),t0=b*bar;
+    note(root-12,t0,bar*1.1,.16);
+    for(const n of tri.slice(0,3))note(n+12,t0,bar*1.25,m.pad,true);
+    m.arp.forEach((k,i)=>note(tri[k]+12,t0+i*bar/m.arp.length,beat*1.8,.07));
+    if(b>=4)for(const [at,k,d] of tunes[(b+Math.floor(b/8))%4])if(at<m.beats)note(tri[k]+24,t0+at*beat,d*beat+.8,.11);
+    if(m.beat)for(let i=0;i<m.beats;i++)note(i%2?root+19:root-12,t0+i*beat,.18,m.beat);
+  }
+  const r=await o.startRendering(),n=Math.floor(len*sr),buf=new AudioBuffer({numberOfChannels:2,length:n,sampleRate:sr});
+  let peak=0;
+  for(let c=0;c<2;c++){const src=r.getChannelData(c),d=buf.getChannelData(c);d.set(src.subarray(0,n));
+    for(let i=n;i<src.length;i++)d[i-n]+=src[i]; // carry the ring-out to the start: seamless repeat
+    for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(d[i]))}
+  for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)d[i]*=.8/peak}
+  return buf;
+}
+function chooseMusic(){
+  const v=$('music').value;quiet();
+  if(!MOODS[v]){song=v==='own'?own_song:null;if(v==='own'&&!song)$('song').click();sing();return}
+  $('status').textContent='Preparing music…';
+  making=(made[v]||(made[v]=compose(MOODS[v]))).then(b=>{if($('music').value!==v)return;song=b;$('status').textContent='Music ready.';sing()})
+    .catch(()=>{$('status').textContent='Could not create the built-in music. Choose your own song.'});
+}
+$('music').onchange=chooseMusic;chooseMusic();
 $('pc').onclick=()=>mode(false);$('phone').onclick=()=>mode(true);mode(screen.width<760);
-['#7a1f38','#1d2b5c','#14594a','#e6d3a8','#777'].forEach((col,i)=>{const b=document.createElement('button');b.style.background=col;
-  b.title=['Royal maroon','Midnight gold','Emerald palace','Ivory champagne','My own photo'][i];if(i===4)b.textContent='＋';if(!i)b.className='on';
-  b.onclick=()=>{if(busy)return;if(i===4&&!own){$('bgfile').click();return}pick(i)};$('sw').append(b)});
+[...BG,['My own photo','#666','#666']].forEach(([name,a,b],i)=>{const btn=document.createElement('button');btn.title=name;btn.setAttribute('aria-label',name);
+  btn.style.background=`radial-gradient(circle,${a},${b})`;if(i===OWN)btn.textContent='＋';if(!i)btn.className='on';
+  btn.onclick=()=>{if(busy)return;if(i===OWN&&!own){$('bgfile').click();return}pick(i)};$('sw').append(btn)});
 function pick(i){$('bg').value=i;[...$('sw').children].forEach((b,j)=>b.classList.toggle('on',i===j));show()}
+$('border').onchange=$('bcol').onchange=show;
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';
   if(playing){if(t>=total())t=0;last=performance.now();requestAnimationFrame(tick)}sing()};
 $('seek').oninput=e=>{t=+e.target.value;show();sing()};
@@ -274,7 +365,7 @@ $('files').onchange=async e=>{
   t=0;list();$('status').textContent=bad.length?'Could not open: '+bad.join(', ')+'. Save them as RGB JPEG and add again.':`${sheets.length} sheets ready.`;
 };
 $('cover').onchange=async e=>{if(e.target.files[0]){cover=await load(e.target.files[0]);coverKey='';t=0;show()}};
-$('bgfile').onchange=async e=>{if(e.target.files[0]){own=await createImageBitmap(e.target.files[0]);pick(4)}};
+$('bgfile').onchange=async e=>{if(e.target.files[0]){own=await createImageBitmap(e.target.files[0]);pick(OWN)}};
 for(const id of ['bg','hold','turn','tour'])$(id).onchange=show;
 $('studio').onchange=async e=>{if(e.target.files[0]){studio=await createImageBitmap(e.target.files[0]);show()}};
 for(const id of ['title','sname','sinfo','spark'])$(id).oninput=show;
@@ -307,6 +398,7 @@ $('render').onclick=async()=>{
   const config={codec:H>1080?'avc1.640033':H<1080?'avc1.64001f':'avc1.640028',width:W,height:H,bitrate,framerate:fps};
   let stream=null,handle=null,enc=null,lock=null;
   try{
+    await making;
     if(!(await VideoEncoder.isConfigSupported(config)).supported)throw Error('This computer cannot encode this quality. Try 1080p.');
     busy=true;stop=false;playing=false;quiet();$('play').textContent='Play';
     for(const el of document.querySelectorAll('input,select,#render,#play'))el.disabled=true;
