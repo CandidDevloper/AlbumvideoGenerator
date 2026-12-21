@@ -71,7 +71,7 @@ input::file-selector-button{background:rgba(214,180,112,.16);color:#f0d9a6;borde
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f0dcae}
 #sw{flex-wrap:wrap}#sw button.on{outline:2px solid #fff;outline-offset:1px}
 </style></head><body>
-<header><h1>Album Video Studio <small style="font-size:13px">v9</small></h1><div><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
+<header><h1>Album Video Studio <small style="font-size:13px">v10</small></h1><div><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
 <main>
 <section class="glass">
 <label>Album sheets (JPEG)<br><input type="file" id="files" accept="image/jpeg,image/png" multiple></label>
@@ -290,8 +290,15 @@ const audio=()=>actx||(actx=new AudioContext({sampleRate:48000}));
 function quiet(){if(node){node.stop();node=null}}
 function sing(){quiet();if(!song||!playing)return;node=audio().createBufferSource();node.buffer=song;node.loop=true;node.connect(actx.destination);actx.resume();node.start(0,t%song.duration)}
 $('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  try{own_song=await audio().decodeAudioData(await f.arrayBuffer());song=own_song;$('music').value='own';$('status').textContent='Song added.';sing()}
-  catch{$('status').textContent='Could not open that song. Try an MP3.'}};
+  // a long song unpacks to gigabytes of memory, so take only the opening 12 MB of a big MP3
+  const mp3=f.type==='audio/mpeg'||/\.mp3$/i.test(f.name),big=f.size>12e6;
+  quiet();song=own_song=null;$('music').value='own';
+  if(!mp3&&f.size>60e6){$('status').textContent='That song file is too big. Use an MP3 or a shorter song.';return}
+  $('status').textContent='Loading your song…';
+  try{own_song=await audio().decodeAudioData(await (mp3&&big?f.slice(0,12e6):f).arrayBuffer());
+    if($('music').value!=='own')return;song=own_song;
+    $('status').textContent=`Song ready (${fmt(song.duration)}${mp3&&big?' from the start of a long file':''}). Press Play to hear it.`;sing()}
+  catch{$('status').textContent='Could not open that song. Try a shorter MP3.'}};
 function mode(m){document.body.classList.toggle('mobile',m);$('phone').classList.toggle('on',m);$('pc').classList.toggle('on',!m);
   document.querySelector('meta[name=viewport]').content=!m&&screen.width<760?'width=1100':'width=device-width,initial-scale=1'}
 // Original built-in music, composed here, so there is no licence or copyright claim
