@@ -1,4 +1,4 @@
-const C='album-v5';
+const C='album-v6';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','mp4-muxer.js','manifest.webmanifest','icon-192.png','icon-512.png'])))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 // newest copy when online, saved copy when offline
