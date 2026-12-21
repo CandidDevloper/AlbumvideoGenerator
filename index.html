@@ -58,7 +58,7 @@ body:not(.mobile) .row{margin-top:8px}
 body:not(.mobile) #thumbs{flex:none;margin-top:8px}body:not(.mobile) #thumbs div{width:120px;font-size:11px;white-space:nowrap}
 body:not(.mobile) #thumbs button{padding:0 9px}
 </style></head><body>
-<header><h1>Album Video Studio <small style="font-size:13px">v6</small></h1><div><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
+<header><h1>Album Video Studio <small style="font-size:13px">v7</small></h1><div><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
 <main>
 <section class="glass">
 <label>Album sheets (JPEG)<br><input type="file" id="files" accept="image/jpeg,image/png" multiple></label>
@@ -76,7 +76,7 @@ Background<div id="sw"></div><select id="bg" hidden><option>0</option><option>1<
 <label>Seconds to stay on each close-up<br><input type="number" id="hold" value="3" min="1" max="20"></label>
 <label>Page turn seconds<br><input type="number" id="turn" value="1.8" min="0.8" max="5" step="0.1"></label>
 <label><input type="checkbox" id="tour" checked> Zoom into left page, then right page</label>
-<label>Quality<br><select id="q"><option value="1080">Full HD 1080p</option><option value="2160">4K 2160p</option></select></label>
+<label>Quality<br><select id="q"><option value="1080">Full HD 1080p</option><option value="720">HD 720p (smaller file)</option><option value="2160">4K 2160p</option></select></label>
 <label>Video name<br><input id="name" placeholder="Priya and Arjun Wedding"></label>
 <button id="render" class="main" disabled>Render video</button> <button id="cancel" hidden>Cancel</button>
 <p><a id="save" hidden>Save video</a> <button id="share" hidden>Share video</button></p>
@@ -302,9 +302,9 @@ $('cancel').onclick=()=>stop=true;
 $('render').onclick=async()=>{
   const status=$('status');
   if(!window.VideoEncoder||!window.Mp4Muxer){status.textContent='Rendering needs the latest Chrome or Edge on a computer, and internet when opening the app.';return}
-  const H=+$('q').value,W=H*16/9,fps=30,bitrate=H>1080?35e6:document.body.classList.contains('mobile')?9e6:14e6;
+  const H=+$('q').value,W=H*16/9,fps=30,bitrate=H>1080?35e6:H<1080?5e6:document.body.classList.contains('mobile')?9e6:14e6;
   const file=($('name').value.trim()||'album-video').replace(/[\\/:*?"<>|]/g,'')+'.mp4';
-  const config={codec:H>1080?'avc1.640033':'avc1.640028',width:W,height:H,bitrate,framerate:fps};
+  const config={codec:H>1080?'avc1.640033':H<1080?'avc1.64001f':'avc1.640028',width:W,height:H,bitrate,framerate:fps};
   let stream=null,handle=null,enc=null,lock=null;
   try{
     if(!(await VideoEncoder.isConfigSupported(config)).supported)throw Error('This computer cannot encode this quality. Try 1080p.');
