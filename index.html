@@ -33,15 +33,41 @@ canvas{display:block;width:100%;height:auto;border-radius:16px;background:#000}
 body.mobile header,body.mobile main{max-width:460px;margin:0 auto}
 body.mobile main{grid-template-columns:minmax(0,1fr);padding:12px}
 body.mobile .side{order:-1}body.mobile button{min-height:46px}
+#player:fullscreen,body.full #player{display:flex;flex-direction:column;justify-content:center;background:#000;color:#fff;padding:0 0 10px}
+body.full #player{position:fixed;inset:0;z-index:20}body.full .glass{backdrop-filter:none;-webkit-backdrop-filter:none}
+#player:fullscreen canvas,body.full #player canvas{flex:1;min-height:0;object-fit:contain;border-radius:0}
+#player:fullscreen .row,body.full #player .row{padding:0 16px}#player:fullscreen button,body.full #player button{color:#fff}
+body.mobile #opts{order:1}
+/* PC: everything on one screen */
+body:not(.mobile){height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;font-size:13px}
+body:not(.mobile) header{padding:8px 16px 0}body:not(.mobile) h1{font-size:24px}body:not(.mobile) header button{padding:6px 14px}
+body:not(.mobile) main{flex:1;min-height:0;width:100%;grid-template-columns:250px minmax(0,1fr) 250px;grid-template-rows:minmax(0,1fr);gap:10px;padding:10px 16px;align-items:stretch}
+body:not(.mobile) .glass{padding:12px;border-radius:18px;min-height:0;overflow:auto}
+body:not(.mobile) .side{grid-column:2;grid-row:1;display:flex;flex-direction:column;overflow:hidden}
+body:not(.mobile) main>section:first-child{grid-column:1;grid-row:1}
+body:not(.mobile) #opts{grid-column:3;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:0 8px;align-content:start}
+body:not(.mobile) #opts>*{grid-column:1/-1;min-width:0;margin-top:0}
+body:not(.mobile) #opts>label:has(#hold),body:not(.mobile) #opts>label:has(#turn){grid-column:auto;display:flex;flex-direction:column;justify-content:flex-end}
+body:not(.mobile) label{margin-bottom:8px}
+body:not(.mobile) input,body:not(.mobile) select{margin-top:3px;padding:5px 8px;border-radius:9px}
+body:not(.mobile) input[type=checkbox]{padding:0}
+body:not(.mobile) #sw{margin:4px 0 8px}body:not(.mobile) #sw button{width:36px;height:36px}
+body:not(.mobile) #player{flex:1;min-height:0;display:flex;flex-direction:column}
+body:not(.mobile) #player canvas{flex:1;min-height:0;object-fit:contain;background:transparent}
+body:not(.mobile) .row{margin-top:8px}
+body:not(.mobile) #thumbs{flex:none;margin-top:8px}body:not(.mobile) #thumbs div{width:120px;font-size:11px;white-space:nowrap}
+body:not(.mobile) #thumbs button{padding:0 9px}
 </style></head><body>
-<header><h1>Album Video Studio <small style="font-size:13px">v5</small></h1><div><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
+<header><h1>Album Video Studio <small style="font-size:13px">v6</small></h1><div><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
 <main>
 <section class="glass">
 <label>Album sheets (JPEG)<br><input type="file" id="files" accept="image/jpeg,image/png" multiple></label>
 <label>Cover page<br><input type="file" id="cover" accept="image/jpeg,image/png"></label>
 Background<div id="sw"></div><select id="bg" hidden><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
-<label>Own background photo<br><input type="file" id="bgfile" accept="image/*"></label>
+<label hidden>Own background photo<br><input type="file" id="bgfile" accept="image/*"></label>
 <label>Song (MP3, M4A or WAV)<input type="file" id="song" accept="audio/*"></label>
+</section>
+<section class="glass" id="opts">
 <label>Opening title<input id="title" placeholder="Saanvi’s First Year Journey"></label>
 <label>Studio end page photo or logo<input type="file" id="studio" accept="image/*"></label>
 <label>Studio name<input id="sname"></label>
@@ -57,8 +83,8 @@ Background<div id="sw"></div><select id="bg" hidden><option>0</option><option>1<
 <p id="status" role="status">Add your sheets to begin.</p>
 </section>
 <div class="side glass">
-<canvas id="view" width="1280" height="720"></canvas>
-<div class="row"><button class="main" id="play" disabled>Play</button><input type="range" id="seek" min="0" value="0" step="0.01" aria-label="Preview position"><span id="clock">0:00</span></div>
+<div id="player"><canvas id="view" width="1280" height="720"></canvas>
+<div class="row"><button class="main" id="play" disabled>Play</button><input type="range" id="seek" min="0" value="0" step="0.01" aria-label="Preview position"><span id="clock">0:00</span><button id="fs" title="Full screen (F)" aria-label="Full screen">⛶</button></div></div>
 <div id="thumbs"></div>
 </div>
 </main>
@@ -207,7 +233,7 @@ function draw(c,W,H,time){
 const view=$('view').getContext('2d');
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function show(){const n=total();$('seek').max=n;t=Math.min(t,n);$('seek').value=t;
-  $('clock').textContent=fmt(t)+' / '+fmt(n);draw(view,1280,720,t)}
+  $('clock').textContent=fmt(t)+' / '+fmt(n);draw(view,view.canvas.width,view.canvas.height,t)}
 function tick(now){if(!playing)return;t+=(now-last)/1000;last=now;
   if(t>=total()){t=total();playing=false;quiet();$('play').textContent='Play'}
   show();requestAnimationFrame(tick)}
@@ -257,6 +283,20 @@ for(const id of ['sname','sinfo']){try{$(id).value=localStorage.getItem(id)||''}
 let video=null;
 $('share').onclick=()=>navigator.share({files:[video]}).catch(e=>{if(e.name!=='AbortError')$('status').textContent='This phone cannot share a file this large. Use Save video.'});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// full screen player, like YouTube
+const isFull=()=>!!document.fullscreenElement||document.body.classList.contains('full');
+function sharp(){const big=isFull();view.canvas.width=big?1920:1280;view.canvas.height=big?1080:720;show()}
+function full(){
+  if(document.fullscreenElement){document.exitFullscreen();return}
+  if(document.body.classList.contains('full')||!$('player').requestFullscreen){document.body.classList.toggle('full');sharp();return}
+  $('player').requestFullscreen();
+}
+$('fs').onclick=full;$('view').ondblclick=full;document.onfullscreenchange=sharp;
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,button'))return;
+  if(e.key==='f'||e.key==='F')full();
+  if(e.code==='Space'){e.preventDefault();$('play').click()}
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){t=Math.max(0,t+(e.key==='ArrowRight'?5:-5));show();sing()}
+  if(e.key==='Escape'&&document.body.classList.contains('full'))full()});
 $('cancel').onclick=()=>stop=true;
 
 $('render').onclick=async()=>{
@@ -292,7 +332,7 @@ $('render').onclick=async()=>{
       const f=new VideoFrame(o,{timestamp:i*1e6/fps,duration:1e6/fps});
       enc.encode(f,{keyFrame:i%60===0});f.close();
       while(enc.encodeQueueSize>4&&!fail)await new Promise(r=>setTimeout(r,4));
-      if(i%15===0){status.textContent=`Rendering ${Math.floor(i/frames*100)}%`+(i?`, about ${Math.ceil((Date.now()-began)/i*(frames-i)/60000)} min left`:'')+'. Keep this screen open.';view.drawImage(o,0,0,1280,720);await new Promise(r=>setTimeout(r))}
+      if(i%15===0){status.textContent=`Rendering ${Math.floor(i/frames*100)}%`+(i?`, about ${Math.ceil((Date.now()-began)/i*(frames-i)/60000)} min left`:'')+'. Keep this screen open.';view.drawImage(o,0,0,view.canvas.width,view.canvas.height);await new Promise(r=>setTimeout(r))}
     }
     if(stop){if(stream)await stream.abort();status.textContent='Render cancelled.'}
     else{
