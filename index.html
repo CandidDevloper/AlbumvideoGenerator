@@ -3,9 +3,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Album Video Maker</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120b2b"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="mp4-muxer.js"></script>
 <style>
+@font-face{font-family:Marcellus;font-weight:400;font-display:swap;src:url(marcellus-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:Marcellus;font-weight:400;font-display:swap;src:url(marcellus-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2122}
+@font-face{font-family:Manrope;font-weight:400;font-display:swap;src:url(manrope-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:600;font-display:swap;src:url(manrope-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Manrope;font-weight:800;font-display:swap;src:url(manrope-latin-800-normal.woff2) format('woff2')}
 :root{--ink:#f7f3ff;--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.22);--base:#120b2b;color-scheme:dark}
 @media(prefers-color-scheme:light){:root{--ink:#1e1440;--glass:rgba(255,255,255,.45);--edge:rgba(255,255,255,.85);--base:#e9e4fb;color-scheme:light}}
 *{box-sizing:border-box}
@@ -70,11 +74,18 @@ input[type=checkbox],input[type=range]{accent-color:#d9b56a}
 input::file-selector-button{background:rgba(214,180,112,.16);color:#f0d9a6;border:1px solid var(--edge)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f0dcae}
 #sw{flex-wrap:wrap}#sw button.on{outline:2px solid #fff;outline-offset:1px}
+body:not(.reel) .reelonly,body.reel #sw,body.reel label:has(#cover),body.reel label:has(#border),body.reel label:has(#bcol),body.reel label:has(#tour){display:none!important}
+body.reel #view{object-fit:contain;max-height:75vh}
+body.reel #thumbs canvas{height:80px;object-fit:contain}
 </style></head><body>
 <header><h1>Album Video Maker</h1><div><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
 <main>
 <section class="glass">
-<label>Album sheets (JPEG)<br><input type="file" id="files" accept="image/jpeg,image/png" multiple></label>
+<label>Video type<select id="vtype"><option value="album">Album, wide 16:9</option><option value="reel">Photo reel, tall 9:16</option></select></label>
+<label>Event template<select id="event"><option value="">Custom</option><option value="wedding">Wedding</option><option value="birthday">Birthday</option><option value="baby">Baby shoot</option><option value="house">Housewarming</option><option value="party">Party</option></select></label>
+<label class="reelonly">Animation style<select id="style"><option value="diamond">Golden diamond reveal</option><option value="shutter">Shutter slices</option><option value="tiles">3D flip mosaic</option><option value="whip">Whip zoom flash</option><option value="prints">Falling prints</option></select></label>
+<p><button id="psave">Save project</button></p><label>Open project<input type="file" id="popen" accept=".albumproj"></label>
+<label>Album sheets or photos<br><input type="file" id="files" accept="image/jpeg,image/png" multiple></label>
 <label>Cover page<br><input type="file" id="cover" accept="image/jpeg,image/png"></label>
 Background<div id="sw"></div><input type="hidden" id="bg" value="0">
 <label>Border style<select id="border"><option value="double">Classic double line</option><option value="corners">Royal corners</option><option value="pearls">Pearl string</option><option value="deco">Art deco</option><option value="vine">Floral vines</option><option value="frame">Broad frame</option><option value="none">No border</option></select></label>
@@ -110,12 +121,26 @@ Background<div id="sw"></div><input type="hidden" id="bg" value="0">
 <script>
 const $=id=>document.getElementById(id);
 let sheets=[],cover=null,own=null,t=0,playing=false,busy=false,stop=false,last=0;
-const load=f=>createImageBitmap(f,{resizeWidth:document.body.classList.contains('mobile')?3000:4800,resizeQuality:'high'});
+const reel=()=>$('vtype').value==='reel';
+const load=async(f,small)=>{const m=document.body.classList.contains('mobile');
+  if(!reel())return createImageBitmap(f,{resizeWidth:small?(m?1600:2000):(m?3000:4800),resizeQuality:'high'});
+  const full=await createImageBitmap(f),k=Math.min(1,(small?1000:m?2560:3840)/Math.max(full.width,full.height));
+  if(k===1)return full;
+  const out=await createImageBitmap(full,{resizeWidth:Math.round(full.width*k),resizeQuality:'high'});full.close();return out};
+// keep full-size pictures only for the listed sheets; the rest use their small preview
+async function sharpen(keep){
+  for(const [i,s] of sheets.entries())if(!keep.includes(i)&&s.img!==s.small){s.img.close();s.img=s.small}
+  for(const i of keep){const s=sheets[i];if(s&&s.img===s.small)s.img=await load(s.file)}
+}
+let pending=0;
+function loading(n){pending+=n;if(pending){playing=false;quiet();$('play').textContent='Play'}
+  $('files').disabled=pending>0;$('play').disabled=$('render').disabled=pending>0||!sheets.length}
 const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 const mix=(a,b,p)=>a+(b-a)*p;
 
 function timeline(){
-  const H=+$('hold').value||3,T=+$('turn').value||1.8,L=[];
+  const clamp=(id,d,lo,hi)=>Math.min(hi,Math.max(lo,+$(id).value||d));
+  const H=clamp('hold',3,1,20),T=clamp('turn',1.8,.8,5),L=[];
   const add=(type,d,i)=>L.push({type,d,i});
   if(!sheets.length)return L;
   if(cover){add('cover',2.5,0);add('open',T*1.2,0)}
@@ -230,14 +255,16 @@ function sparkles(c,W,H,time){
     y=(1-((i*211.7)%1000/1000+time*(.012+(i%5)*.004))%1)*H,r=W*(.0012+(i%4)*.0007);
     c.fillStyle=`rgba(255,222,140,${.25+.55*Math.abs(Math.sin(time*1.7+i))})`;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
 }
-function endPage(c,W,H,q){
+function endPage(c,W,H,q,top=0,h0=H){
   const a=ease(Math.min(1,q/1.2)),g=1+q*.006;c.fillStyle=`rgba(0,0,0,${.45*a})`;c.fillRect(0,0,W,H);
+  c.save();c.translate(0,top);H=h0;
   if(studio){const k=Math.min(W*.7/studio.width,H*.48/studio.height)*g,w=studio.width*k,h=studio.height*k;
     c.globalAlpha=a;c.drawImage(studio,(W-w)/2,H*.34-h/2,w,h);c.globalAlpha=1}
   // only the filled lines are stacked, so there are no gaps
   const lines=[['sabove',.042],['sname',.085],['sline',.045],['sinfo',.042]].filter(([id])=>$(id).value.trim());
   let y=(studio?H*.78:H*.5)-lines.reduce((n,[,z])=>n+z,0)*H*.8;
   for(const [id,z] of lines){text(c,$(id).value,W/2,y+z*H*.8,H*z,W*.86,a);y+=z*H*1.6}
+  c.restore();
 }
 function draw(c,W,H,time){
   background(c,W,H);
@@ -278,8 +305,7 @@ function draw(c,W,H,time){
   }
   c.restore();
 
-  const first=L[0];
-  if(time<first.d)text(c,$('title').value,W/2,H*.92,H*.065,W*.9,Math.min(1,time/1.2,(first.d-time)*2));
+  if(time<3)text(c,$('title').value,W/2,H*.92,H*.065,W*.9,Math.min(1,time/1.2,(3-time)*2));
   finish();
 }
 
@@ -310,7 +336,7 @@ function mode(m){document.body.classList.toggle('mobile',m);$('phone').classList
 const MOODS={
   piano:{bpm:72,beats:4,bars:32,chords:'C G Am F F G Em Am C Em F G Dm G C C',arp:[0,1,2,3,2,1,2,1],pad:.05,beat:0},
   lullaby:{bpm:66,beats:3,bars:32,chords:'F C Dm Bb F Bb C F Dm Am Bb F Gm C F F',arp:[0,1,2,3,2,1],pad:.06,beat:0},
-  festive:{bpm:104,beats:4,bars:48,chords:'D A Bm G D A G A G A Fm Bm G A D D',arp:[0,2,1,2,3,2,1,2],pad:.035,beat:.12}};
+  festive:{bpm:104,beats:4,bars:48,chords:'D A Bm G D A G A G A F#m Bm G A D D',arp:[0,2,1,2,3,2,1,2],pad:.035,beat:.12}};
 const made={};let own_song=null,making=Promise.resolve();
 async function compose(m){
   const beat=60/m.bpm,bar=beat*m.beats,len=bar*m.bars,sr=48000,o=new OfflineAudioContext(2,Math.ceil((len+4)*sr),sr);
@@ -322,7 +348,7 @@ async function compose(m){
     if(!soft)a.setPeriodicWave(wave);a.frequency.value=440*Math.pow(2,(midi-69)/12);
     g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+(soft?dur*.3:.012));
     g.gain.exponentialRampToValueAtTime(.001,at+dur);a.connect(g).connect(out);a.start(at);a.stop(at+dur)}
-  const names={C:0,D:2,E:4,F:5,G:7,A:9,Bb:10,B:11},ch=m.chords.split(' ');
+  const names={C:0,D:2,E:4,F:5,G:7,A:9,Bb:10,B:11,'F#':6},ch=m.chords.split(' ');
   const tunes=[[[0,2,2],[2,1,2]],[[0,3,1],[1,2,1],[2,1,2]],[[0,1,1.5],[1.5,2,.5],[2,3,2]],[[0,2,3]]];
   for(let b=0;b<m.bars;b++){
     const c=ch[b%ch.length],minor=c.endsWith('m'),root=48+names[minor?c.slice(0,-1):c],tri=[0,minor?3:4,7,12].map(x=>root+x),t0=b*bar;
@@ -363,27 +389,34 @@ function list(){
     const d=document.createElement('div'),m=document.createElement('canvas');
     m.width=450;m.height=450*s.img.height/s.img.width;m.getContext('2d').drawImage(s.img,0,0,m.width,m.height);
     d.append(m,`${i+1}. ${s.name}`,document.createElement('br'));
-    for(const [txt,fn] of [['‹',()=>{if(i)[sheets[i-1],sheets[i]]=[sheets[i],sheets[i-1]]}],['×',()=>sheets.splice(i,1)]]){
+    for(const [txt,fn] of [['‹',()=>{if(i)[sheets[i-1],sheets[i]]=[sheets[i],sheets[i-1]]}],['×',()=>{const [x]=sheets.splice(i,1);x.small.close()}]]){
       const b=document.createElement('button');b.textContent=txt;b.title=txt==='‹'?'Move earlier':'Remove';
-      b.onclick=()=>{if(busy)return;fn();list()};d.append(b)}
+      b.onclick=()=>{if(busy||pending)return;fn();list()};d.append(b)}
     return d}));
-  $('play').disabled=$('render').disabled=!sheets.length;show();
+  loading(0);show();
 }
 $('files').onchange=async e=>{
-  const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-  sheets=[];let bad=[];
+  const fs=e.keep?[...e.target.files]:[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(!fs.length)return;loading(1);sheets.forEach(s=>s.small.close());sheets=[];let bad=[];show();
   for(const [i,f] of fs.entries()){$('status').textContent=`Loading sheet ${i+1} of ${fs.length}`;
-    try{sheets.push({name:f.name,img:await load(f)})}catch{bad.push(f.name)}}
+    try{const small=await load(f,true);sheets.push({name:f.name,file:f,small,img:small})}catch{bad.push(f.name)}}
+  loading(-1);
   t=0;list();$('status').textContent=bad.length?'Could not open: '+bad.join(', ')+'. Save them as RGB JPEG and add again.':`${sheets.length} sheets ready.`;
 };
-$('cover').onchange=async e=>{if(e.target.files[0]){cover=await load(e.target.files[0]);coverKey='';t=0;show()}};
-$('bgfile').onchange=async e=>{if(e.target.files[0]){own=await createImageBitmap(e.target.files[0]);pick(OWN)}};
+async function pickImage(e,make,use){const f=e.target.files[0];if(!f)return;loading(1);
+  try{use(await make(f))}catch{$('status').textContent='Could not open '+f.name+'. Save it as an RGB JPEG or PNG and add it again.'}
+  loading(-1);show()}
+$('cover').onchange=e=>pickImage(e,f=>load(f),img=>{cover?.close();cover=img;coverKey='';t=0});
+$('bgfile').onchange=e=>pickImage(e,f=>createImageBitmap(f),img=>{own?.close();own=img;pick(OWN)});
 for(const id of ['bg','hold','turn','tour'])$(id).onchange=show;
-$('studio').onchange=async e=>{if(e.target.files[0]){studio=await createImageBitmap(e.target.files[0]);show()}};
+$('studio').onchange=e=>pickImage(e,f=>createImageBitmap(f),img=>{studio?.close();studio=img});
+// lets the same file be chosen again
+for(const el of document.querySelectorAll('input[type=file]'))el.onclick=()=>el.value='';
+document.fonts.load('40px Marcellus').then(show,()=>{});
 for(const id of ['title','sabove','sname','sline','sinfo','spark'])$(id).oninput=show;
 for(const id of ['sabove','sname','sline','sinfo']){try{$(id).value=localStorage.getItem(id)||''}catch{}
   $(id).onchange=()=>{try{localStorage.setItem(id,$(id).value)}catch{}}}
-let video=null;
+let video=null,slot='';
 $('share').onclick=()=>navigator.share({files:[video]}).catch(e=>{if(e.name!=='AbortError')$('status').textContent='This phone cannot share a file this large. Use Save video.'});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // full screen player, like YouTube
@@ -404,20 +437,21 @@ $('cancel').onclick=()=>stop=true;
 
 $('render').onclick=async()=>{
   const status=$('status');
-  if(!window.VideoEncoder||!window.Mp4Muxer){status.textContent='Rendering needs the latest Chrome or Edge on a computer, and internet when opening the app.';return}
-  const H=+$('q').value,W=H*16/9,fps=30,bitrate=H>1080?35e6:H<1080?5e6:document.body.classList.contains('mobile')?9e6:14e6;
+  if(!window.VideoEncoder||!window.Mp4Muxer){status.textContent='Rendering needs a recent version of Chrome or Edge.';return}
+  const Q=+$('q').value,W=reel()?Q:Q*16/9,H=reel()?Q*16/9:Q,fps=30,bitrate=Q>1080?50e6:Q<1080?8e6:20e6;
   const file=($('name').value.trim()||'album-video').replace(/[\\/:*?"<>|]/g,'')+'.mp4';
-  const config={codec:H>1080?'avc1.640033':H<1080?'avc1.64001f':'avc1.640028',width:W,height:H,bitrate,framerate:fps};
-  let stream=null,handle=null,enc=null,lock=null;
+  const config={codec:Q>1080?'avc1.640033':Q<1080?'avc1.64001f':'avc1.640028',width:W,height:H,bitrate,framerate:fps};
+  let stream=null,handle=null,enc=null,lock=null,dir=null;
+  const next=slot==='render-a.mp4'?'render-b.mp4':'render-a.mp4';
   try{
-    await making;
+    await making;await document.fonts.load('40px Marcellus').catch(()=>{});
     if(!(await VideoEncoder.isConfigSupported(config)).supported)throw Error('This computer cannot encode this quality. Try 1080p.');
     busy=true;stop=false;playing=false;quiet();$('play').textContent='Play';
     for(const el of document.querySelectorAll('input,select,#render,#play'))el.disabled=true;
     $('cancel').hidden=false;$('save').hidden=$('share').hidden=true;
     navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{});
     // write to app storage while rendering, so long videos don't fill the memory
-    try{handle=await (await navigator.storage.getDirectory()).getFileHandle('render.mp4',{create:true});stream=await handle.createWritable()}catch{stream=null}
+    try{dir=await navigator.storage.getDirectory();handle=await dir.getFileHandle(next,{create:true});stream=await handle.createWritable()}catch{stream=null}
     const target=stream?new Mp4Muxer.FileSystemWritableFileStreamTarget(stream):new Mp4Muxer.ArrayBufferTarget();
     let ac=null;
     if(song){for(const [codec,name] of [['mp4a.40.2','aac'],['opus','opus']]){
@@ -432,6 +466,8 @@ $('render').onclick=async()=>{
     const began=Date.now(),frames=Math.ceil(total()*fps);
     for(let i=0;i<frames&&!stop;i++){
       if(fail)throw fail;
+      let q=i/fps,seg;for(seg of timeline()){if(q<=seg.d)break;q-=seg.d}
+      await sharpen(seg.type==='photo'?[seg.i-1,seg.i]:seg.type==='turn'||seg.type==='open'?[seg.i,seg.i+1]:[seg.i]);
       draw(c,W,H,i/fps);
       const f=new VideoFrame(o,{timestamp:i*1e6/fps,duration:1e6/fps});
       enc.encode(f,{keyFrame:i%60===0});f.close();
@@ -460,6 +496,7 @@ $('render').onclick=async()=>{
       let blob;
       if(stream){await stream.close();blob=await handle.getFile()}else blob=new Blob([target.buffer],{type:'video/mp4'});
       video=new File([blob],file,{type:'video/mp4'});
+      if(dir){for(const n of [slot,'render.mp4'])if(n)dir.removeEntry(n).catch(()=>{});slot=stream?next:''}
       const a=$('save');URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(video);a.download=file;a.hidden=false;
       $('share').hidden=!navigator.canShare?.({files:[video]});
       status.textContent=`Video ready (${Math.round(video.size/1e6)} MB). Tap Save video.`;
@@ -469,9 +506,12 @@ $('render').onclick=async()=>{
     status.textContent=e.name==='AbortError'?'Save cancelled.':'Render failed: '+e.message;
   }
   if(enc&&enc.state!=='closed')enc.close();
+  await sharpen([]);
+  if(video){$('save').hidden=false;$('share').hidden=!navigator.canShare?.({files:[video]})}
   lock?.release();busy=false;$('cancel').hidden=true;
   for(const el of document.querySelectorAll('input,select,#render,#play'))el.disabled=false;
 };
 show();
 </script>
+<script src="reels.js"></script>
 </body></html>
