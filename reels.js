@@ -1,0 +1,97 @@
+// 9:16 photo reel, event templates, project save and reopen
+const clip=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const albumDraw=draw,albumTimeline=timeline;
+const num=(id,d,a,b)=>clip(+$(id).value||d,a,b);
+timeline=function(){
+  if(!reel())return albumTimeline();
+  const T=num('turn',1.8,.8,5),H=num('hold',3,1,20),L=sheets.map((s,i)=>({type:'photo',d:T+H,i}));
+  if(L.length&&(studio||['sabove','sname','sline','sinfo'].some(id=>$(id).value.trim())))L.push({type:'studio',d:6,i:sheets.length-1});
+  return L;
+};
+// soft background, made once per photo (works without canvas filter support too)
+const blurred=new WeakMap();
+function soft(s){let o=blurred.get(s.small);if(o)return o;
+  const cover=(src,w,h,f)=>{const n=document.createElement('canvas');n.width=w;n.height=h;const g=n.getContext('2d'),k=Math.max(w/src.width,h/src.height)*1.08;g.filter=f;g.drawImage(src,(w-src.width*k)/2,(h-src.height*k)/2,src.width*k,src.height*k);return n};
+  o=cover(cover(s.small,72,128,'none'),360,640,'blur(10px) brightness(.55) saturate(1.3)');blurred.set(s.small,o);return o}
+function back(c,i,u,W,H){const z=1.12-.01*u;c.drawImage(soft(sheets[i]),W*(1-z)/2,H*(1-z)/2,W*z,H*z)}
+function front(c,i,u,W,H,frame){
+  const m=sheets[i].img,k=Math.min(W*(frame?.86:1)/m.width,H*(frame?.7:1)/m.height),w=m.width*k,h=m.height*k,z=1+.009*u;
+  c.save();c.translate(W/2,H/2);c.scale(z,z);c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=W*.05;
+  if(frame){const b=W*.022;c.fillStyle='#fffaf0';c.fillRect(-w/2-b,-h/2-b,w+2*b,h+4*b);c.shadowColor='transparent'}
+  c.drawImage(m,-w/2,-h/2,w,h);c.restore()}
+const layers=[0,1].map(()=>document.createElement('canvas'));
+function scene(n,i,u,W,H){const o=layers[n];if(o.width!==W||o.height!==H){o.width=W;o.height=H}
+  const g=o.getContext('2d');g.imageSmoothingQuality='high';back(g,i,u,W,H);front(g,i,u,W,H);return o}
+const gold='#f0d9a6';
+const FX={
+  shutter(c,A,B,p,W,H){c.drawImage(A,0,0);const w=W/9;
+    for(let n=0;n<9;n++){const e=ease(clip(p*1.7-n*.085)),y=(n%2?1:-1)*(1-e)*H;
+      c.drawImage(B,n*w,0,w,H,n*w,y,w+1,H);if(e>0&&e<1){c.fillStyle=gold;c.fillRect(n*w,y,W*.004,H)}}},
+  tiles(c,A,B,p,W,H){c.fillStyle='#07070c';c.fillRect(0,0,W,H);const w=W/4,h=H/7;
+    for(let x=0;x<4;x++)for(let y=0;y<7;y++){const e=ease(clip((p-(x+y)/18)*2)),s=Math.abs(Math.cos(e*Math.PI)),dx=x*w+w*(1-s)/2;
+      c.drawImage(e<.5?A:B,x*w,y*h,w,h,dx,y*h,w*s+1,h+1);c.fillStyle=`rgba(0,0,0,${(1-s)*.6})`;c.fillRect(dx,y*h,w*s+1,h+1)}},
+  whip(c,A,B,p,W,H){const out=p<.5,q=out?p*2:(1-p)*2,a=q*q*q;
+    for(let n=0;n<6;n++){c.save();c.globalAlpha=n?.22*q:1;c.translate(W/2,H/2);c.rotate((out?1:-1)*(a*.45+n*a*.04));
+      const z=1+a*1.6+n*a*.12;c.scale(z,z);c.drawImage(out?A:B,-W/2,-H/2);c.restore()}
+    c.fillStyle=`rgba(255,244,214,${clip(1-Math.abs(p-.5)*7)})`;c.fillRect(0,0,W,H)},
+  diamond(c,A,B,p,W,H){c.drawImage(A,0,0);const r=ease(p)*(W+H)*.52;
+    const path=()=>{c.beginPath();c.moveTo(W/2,H/2-r);c.lineTo(W/2+r,H/2);c.lineTo(W/2,H/2+r);c.lineTo(W/2-r,H/2);c.closePath()};
+    c.save();path();c.clip();c.drawImage(B,0,0);c.restore();
+    c.save();c.strokeStyle=c.shadowColor=gold;c.shadowBlur=W*.05;c.lineWidth=W*.012*(1-p);if(p>0&&p<1){path();c.stroke()}c.restore()}
+};
+function prints(c,i,u,prev,p,W,H){
+  const tilt=n=>(n%2?1:-1)*.035,put=(n,v,y,z,r)=>{c.save();c.translate(W/2,H/2+y);c.rotate(r);c.scale(z,z);c.translate(-W/2,-H/2);front(c,n,v,W,H,true);c.restore()};
+  back(c,i,u,W,H);
+  if(p<1&&prev>=0){c.save();c.globalAlpha=1-p;back(c,prev,u,W,H);c.restore();put(prev,prev?8:0,0,1-.06*p,tilt(prev))}
+  const e=1-Math.pow(1-p,3);put(i,u,-(1-e)*H,1+(1-e)*.5,tilt(i)+(1-e)*.6);
+}
+function reelDraw(c,W,H,time){
+  c.fillStyle='#000';c.fillRect(0,0,W,H);const L=timeline();if(!L.length)return;
+  let s=L[0],q=time;for(const g of L){s=g;if(q<=g.d)break;q-=g.d}
+  const T=num('turn',1.8,.8,5),style=$('style').value;
+  if(s.type==='studio'){back(c,s.i,q,W,H);endPage(c,W,H,q,(H-W*1.3)/2,W*1.3)}
+  else{const p=clip(q/T),j=s.i-1;
+    if(style==='prints')prints(c,s.i,q,j,p,W,H);
+    else if(j>=0&&p<1)FX[style](c,scene(0,j,s.d+q,W,H),scene(1,s.i,q,W,H),p,W,H);
+    else{back(c,s.i,q,W,H);front(c,s.i,q,W,H)}}
+  if(time<3)text(c,$('title').value,W/2,H*.89,W*.075,W*.9,Math.min(1,time/1.2,(3-time)*2));
+  if($('spark').checked)sparkles(c,W,H,time);
+  const dark=Math.max(1-time*2,time-(total()-1),0);if(dark>0){c.fillStyle=`rgba(0,0,0,${clip(dark)})`;c.fillRect(0,0,W,H)}
+}
+draw=(c,W,H,time)=>reel()?reelDraw(c,W,H,time):albumDraw(c,W,H,time);
+sharp=function(){const big=isFull(),a=big?1920:1280,b=big?1080:720;view.canvas.width=reel()?b:a;view.canvas.height=reel()?a:b;show()};
+document.onfullscreenchange=sharp;
+$('vtype').onchange=()=>{t=0;document.body.classList.toggle('reel',reel());sharp()};
+$('style').onchange=()=>{t=0;show()};
+
+// event templates: background, border, border colour, music, reel style, sample title
+const EVENTS={wedding:[0,'corners','#d9b56a','piano','diamond','Priya weds Arjun'],
+  birthday:[4,'pearls','#e3a58f','festive','tiles','Happy 1st Birthday'],
+  baby:[6,'vine','#fffaf0','lullaby','prints','Our Little Star'],
+  house:[2,'double','#d9b56a','festive','shutter','Our New Home'],
+  party:[5,'deco','#d5dbe4','festive','whip','Celebration Night']};
+$('event').onchange=()=>{const v=EVENTS[$('event').value];if(!v)return;
+  const [bg,br,col,music,style,hint]=v;$('border').value=br;$('bcol').value=col;$('style').value=style;$('music').value=music;$('title').placeholder=hint;pick(bg);chooseMusic()};
+
+// project file: 4-byte header length, JSON header, then the original files back to back
+const IDS=['vtype','event','style','bg','border','bcol','music','title','sabove','sname','sline','sinfo','spark','hold','turn','tour','q','name'];
+const kept={};
+for(const id of ['cover','bgfile','studio','song'])$(id).addEventListener('change',e=>{if(e.target.files[0])kept[id]=e.target.files[0]});
+$('psave').onclick=()=>{if(busy||pending||!sheets.length){$('status').textContent='Add your photos first, then save the project.';return}
+  const files=[...sheets.map(s=>['sheet',s.file]),...Object.entries(kept)];
+  const head=new Blob([JSON.stringify({v:1,set:Object.fromEntries(IDS.map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value])),
+    files:files.map(([role,f])=>({role,name:f.name,type:f.type,size:f.size}))})]);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([new Uint32Array([head.size]),head,...files.map(x=>x[1])]));
+  a.download=($('name').value.trim()||'project').replace(/[\\/:*?"<>|]/g,'')+'.albumproj';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  $('status').textContent='Project saved to your downloads.'};
+$('popen').onchange=async e=>{const f=e.target.files[0];if(!f||busy||pending)return;
+  try{const n=new Uint32Array(await f.slice(0,4).arrayBuffer())[0],h=JSON.parse(await f.slice(4,4+n).text());
+    let at=4+n;const files=h.files.map(m=>{const file=new File([f.slice(at,at+=m.size)],m.name,{type:m.type});return{role:m.role,file}});
+    if(h.v!==1||at!==f.size)throw 0;
+    cover=own=studio=song=own_song=null;coverKey='';for(const k in kept)delete kept[k];
+    const apply=()=>{for(const id of IDS)if(id in h.set)$(id)[$(id).type==='checkbox'?'checked':'value']=h.set[id]};
+    apply();document.body.classList.toggle('reel',reel());
+    for(const {role,file} of files)if(role!=='sheet'){kept[role]=file;await $(role).onchange({target:{files:[file]}})}
+    await $('files').onchange({target:{files:files.filter(x=>x.role==='sheet').map(x=>x.file)},keep:true});
+    apply();pick(+h.set.bg);if(h.set.music!=='own'||own_song)chooseMusic();t=0;sharp();
+  }catch{$('status').textContent='Could not open that project file.'}};
