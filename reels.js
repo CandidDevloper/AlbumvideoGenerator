@@ -70,16 +70,16 @@ $('vtype').onchange=()=>{t=0;document.body.classList.toggle('reel',reel());sharp
 $('style').onchange=()=>{t=0;show()};
 
 // event templates: background, border, border colour, music, reel style, sample title
-const EVENTS={wedding:[0,'double','#d9b56a','piano','fade','Priya weds Arjun'],
-  birthday:[4,'none','#e3a58f','festive','tiles','Happy 1st Birthday'],
-  baby:[6,'none','#fffaf0','lullaby','prints','Our Little Star'],
+const EVENTS={wedding:[0,'corners','#d9b56a','piano','fade','Priya weds Arjun'],
+  birthday:[4,'pearls','#e3a58f','festive','tiles','Happy 1st Birthday'],
+  baby:[6,'vine','#fffaf0','lullaby','prints','Our Little Star'],
   house:[2,'double','#d9b56a','festive','fade','Our New Home'],
-  party:[5,'none','#d5dbe4','festive','whip','Celebration Night']};
+  party:[5,'deco','#d5dbe4','festive','whip','Celebration Night']};
 $('event').onchange=()=>{const v=EVENTS[$('event').value];if(!v)return;
   const [bg,br,col,music,style,hint]=v;$('border').value=br;$('bcol').value=col;$('style').value=style;$('music').value=music;$('title').placeholder=hint;pick(bg);chooseMusic()};
 
 // project file: 4-byte header length, JSON header, then the original files back to back
-const IDS=['vtype','layout','event','style','bg','border','bcol','music','title','sabove','sname','sline','sinfo','spark','hold','turn','tour','q','name'];
+const IDS=['vtype','layout','sfrom','sto','event','style','bg','border','bcol','music','title','sabove','sname','sline','sinfo','spark','hold','turn','tour','q','name'];
 const kept={};
 for(const id of ['cover','bgfile','studio','song'])$(id).addEventListener('change',e=>{if(e.target.files[0])kept[id]=e.target.files[0]});
 $('psave').onclick=()=>{if(busy||pending||!sheets.length){$('status').textContent='Add your photos first, then save the project.';return}

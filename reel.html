@@ -24,6 +24,13 @@
     <label class="albumonly">Image layout<select id="layout"><option value="auto">Automatic</option><option value="spread">Every image is a two-page sheet</option><option value="single">Every image is a single page</option></select></label>
     <label class="file"><span>Cover page<small>Optional</small></span><b>Browse</b><input type="file" id="cover" accept="image/jpeg,image/png,image/webp"></label>
     <label>Music<select id="music"><option value="piano">Gentle piano (built in)</option><option value="lullaby">Soft lullaby (built in)</option><option value="festive">Happy celebration (built in)</option><option value="own">My own song</option><option value="none">No music</option></select></label>
+    <div id="trim" hidden>
+      <span class="trimhead">Part of the song to use</span>
+      <canvas id="wave" width="560" height="112" aria-label="Song waveform. Click or drag to set where the song starts."></canvas>
+      <div class="pair"><label>Start at<input id="sfrom" placeholder="0:00" inputmode="numeric"></label><label>End at<input id="sto" placeholder="Song end" inputmode="numeric"></label></div>
+      <button id="listen" type="button">Listen from start</button>
+      <p class="hint" id="cueinfo"></p>
+    </div>
     <label class="file"><span>My own song<small>MP3, M4A or WAV</small></span><b>Browse</b><input type="file" id="song" accept="audio/*"></label>
   </div>
   <div data-panel="style">
@@ -93,7 +100,7 @@ function book(){
   const mode=$('layout').value,key=mode+'|'+sheets.map(s=>s.id).join();
   if(key===bookKey)return bookCache;
   const aspect=s=>s.small.width/s.small.height,median=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
-  const wide=s=>mode==='spread'||(mode==='auto'&&aspect(s)>=1.9),list=[];let waiting=null;
+  const wide=s=>mode==='spread'||(mode==='auto'&&aspect(s)>=1.25),list=[];let waiting=null;
   sheets.forEach((s,i)=>{
     if(wide(s)){if(waiting){list.push(waiting);waiting=null}list.push({type:'sheet',items:[i]})}
     else if(waiting){waiting.items.push(i);waiting.type='pair';list.push(waiting);waiting=null}
@@ -132,16 +139,13 @@ function timeline(){
   const H=clamp('hold',3,1,20),T=clamp('turn',1.8,.8,5),L=[];
   const add=(type,d,i)=>L.push({type,d,i});
   if(!sheets.length)return L;
-  if($('title').value.trim())add('title',3.5,0);
   if(cover){add('cover',2.5,0);add('open',T*1.2,0)}
   const list=book().list,last=list.length-1;
   list.forEach((o,i)=>{
     if($('tour').checked){
-      // whole spread, left page, slide to right page, back to the spread
-      add('rest',1.4,i);
-      if(o.type==='single')L.push({type:'right',d:H+1,i,enter:true});
-      else{add('left',H+1,i);add('swap',.9,i);add('right',H,i)}
-      add('back',1,i);
+      add('rest',.7,i);
+      if(o.type!=='single'){add('left',H+2.4,i);add('rest',.5,i)}
+      add('right',H+2.4,i);add('rest',.5,i);
     }else{add('in',1,i);add('hold',H,i);add('out',.8,i)}
     if(i<last)add('turn',T,i);
   });
@@ -161,18 +165,18 @@ const light=()=>[3,6,7].includes(+$('bg').value);
 function paintBackground(c,W,H){
   const v=+$('bg').value;
   if(v===OWN&&own){const k=Math.max(W/own.width,H/own.height);
-    c.drawImage(own,(W-own.width*k)/2,(H-own.height*k)/2,own.width*k,own.height*k);
-    c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,0,W,H);border(c,W,H);return}
+    c.drawImage(own,(W-own.width*k)/2,(H-own.height*k)/2,own.width*k,own.height*k);border(c,W,H);return}
   const [,a,b,g,kind]=BG[v]||BG[0];
-  const r=c.createRadialGradient(W/2,H*.42,0,W/2,H/2,Math.hypot(W,H)*.56);r.addColorStop(0,a);r.addColorStop(1,b);
+  const r=c.createRadialGradient(W/2,H*.4,0,W/2,H/2,W*.65);r.addColorStop(0,a);r.addColorStop(1,b);
   c.fillStyle=r;c.fillRect(0,0,W,H);
   c.save();c.fillStyle=c.strokeStyle=g;
-  if(kind==='rays'){c.globalAlpha=.035;for(let i=-4;i<=4;i++){c.beginPath();c.moveTo(W/2,-H*.3);c.lineTo(W/2+i*W*.19-W*.04,H);c.lineTo(W/2+i*W*.19+W*.04,H);c.fill()}}
-  if(kind==='damask'){c.globalAlpha=.055;c.lineWidth=W*.0008;const d=W/18;
+  if(kind==='bokeh')for(let i=0;i<70;i++){c.globalAlpha=.08+(i%5)*.03;c.beginPath();c.arc((i*373.7)%1000/1000*W,(i*617.3)%1000/1000*H,W*(.002+(i%7)*.0015),0,7);c.fill()}
+  if(kind==='rays'){c.globalAlpha=.07;for(let i=-5;i<=5;i++){c.beginPath();c.moveTo(W/2,-H*.2);c.lineTo(W/2+i*W*.16-W*.035,H);c.lineTo(W/2+i*W*.16+W*.035,H);c.fill()}}
+  if(kind==='damask'){c.globalAlpha=.14;c.lineWidth=W*.001;const d=W/16;
     for(let y=0;y<H+d;y+=d)for(let x=0;x<W+d;x+=d){c.beginPath();c.moveTo(x,y-d/2);c.quadraticCurveTo(x,y,x+d/2,y);c.quadraticCurveTo(x,y,x,y+d/2);c.quadraticCurveTo(x,y,x-d/2,y);c.quadraticCurveTo(x,y,x,y-d/2);c.stroke()}}
-  if(kind==='curtain')for(let i=0;i<12;i++){const x=i*W/12,f=c.createLinearGradient(x,0,x+W/12,0);
-    f.addColorStop(0,'rgba(0,0,0,.22)');f.addColorStop(.5,'rgba(255,255,255,.03)');f.addColorStop(1,'rgba(0,0,0,.22)');c.fillStyle=f;c.fillRect(x,0,W/12+1,H)}
-  if(kind==='marble'){c.globalAlpha=.12;for(let i=0;i<9;i++){c.lineWidth=W*(.0004+(i%4)*.0005);let x=(i*271)%1000/1000*W,y=0;c.beginPath();c.moveTo(x,y);
+  if(kind==='curtain')for(let i=0;i<14;i++){const x=i*W/14,f=c.createLinearGradient(x,0,x+W/14,0);
+    f.addColorStop(0,'rgba(0,0,0,.45)');f.addColorStop(.5,'rgba(255,255,255,.09)');f.addColorStop(1,'rgba(0,0,0,.45)');c.fillStyle=f;c.fillRect(x,0,W/14+1,H)}
+  if(kind==='marble'){c.globalAlpha=.22;for(let i=0;i<14;i++){c.lineWidth=W*(.0005+(i%4)*.0006);let x=(i*271)%1000/1000*W,y=0;c.beginPath();c.moveTo(x,y);
     while(y<H){const nx=x+Math.sin(i*3+y/H*9)*W*.05;c.quadraticCurveTo(x+W*.03,y+H*.06,nx,y+H*.14);x=nx;y+=H*.14}c.stroke()}}
   c.restore();border(c,W,H);
 }
@@ -273,6 +277,8 @@ function titleCard(c,W,H,q,d){
   c.globalAlpha=a;c.fillStyle=dark?'#8d6a2f':'#d9b56a';const w=W*.09*a;c.fillRect(W/2-w/2,H*.48+h/2+H*.035,w,Math.max(2,H*.0025));
   c.restore();
 }
+function albumText(c,str,x,y,size,max,alpha){if(!str)return;c.save();c.globalAlpha=alpha;c.textAlign='center';c.textBaseline='middle';
+  c.font=size+'px Marcellus, Georgia, serif';c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=size*.3;c.fillStyle='#ffedc2';c.fillText(str,x,y,max);c.restore()}
 function sparkles(c,W,H,time){
   for(let i=0;i<45;i++){const x=((i*397.3)%1000/1000+.02*Math.sin(time*.5+i))*W,
     y=(1-((i*211.7)%1000/1000+time*(.012+(i%5)*.004))%1)*H,r=W*(.0012+(i%4)*.0007);
@@ -290,71 +296,73 @@ function endPage(c,W,H,q,top=0,h0=H,dim=false){
   for(const [id,z] of lines){text(c,$(id).value,W/2,y+z*H*.9,H*z,W*.84,a,dark,id==='sname'?'':'Manrope, system-ui, sans-serif');y+=z*H*1.8}
   c.restore();
 }
-// one page of a sheet as a print, at any position
-function print(c,img,half,[x,y,w,h]){shadow(c,x,y,w,h);page(c,img,half,x,y,w,h)}
-const lerp=(a,b,p)=>a.map((v,i)=>mix(v,b[i],p));
-const grow=([x,y,w,h],z)=>[x-w*(z-1)/2,y-h*(z-1)/2,w*z,h*z];
+function albumEnd(c,W,H,q){
+  const top=0,h0=H;
+  const a=ease(Math.min(1,q/1.2)),g=1+q*.006;c.fillStyle=`rgba(0,0,0,${.45*a})`;c.fillRect(0,0,W,H);
+  c.save();c.translate(0,top);H=h0;
+  if(studio){const k=Math.min(W*.7/studio.width,H*.48/studio.height)*g,w=studio.width*k,h=studio.height*k;
+    c.globalAlpha=a;c.drawImage(studio,(W-w)/2,H*.34-h/2,w,h);c.globalAlpha=1}
+  // only the filled lines are stacked, so there are no gaps
+  const lines=[['sabove',.042],['sname',.085],['sline',.045],['sinfo',.042]].filter(([id])=>$(id).value.trim());
+  let y=(studio?H*.78:H*.5)-lines.reduce((n,[,z])=>n+z,0)*H*.8;
+  for(const [id,z] of lines){albumText(c,$(id).value,W/2,y+z*H*.8,H*z,W*.86,a);y+=z*H*1.6}
+  c.restore();
+}
 function draw(c,W,H,time){
   background(c,W,H);
   const L=timeline();if(!L.length)return;
-  let s=L[0],q=time,n0=0;
-  for(const [n,seg] of L.entries()){s=seg;n0=n;if(q<=seg.d)break;q-=seg.d}
-  const p=Math.max(0,Math.min(1,q/s.d));
-  const finish=()=>{const dark=Math.max(1-time,time-(total()-1),0);if(dark>0){c.fillStyle=`rgba(0,0,0,${Math.min(1,dark)})`;c.fillRect(0,0,W,H)}};
-  // sparkles stay behind the album, never across faces
-  if($('spark').checked)sparkles(c,W,H,time);
-  if(s.type==='title'){titleCard(c,W,H,q,s.d);finish();return}
-  if(s.type==='studio'){endPage(c,W,H,q);finish();return}
+  let s=L[0],q=time;
+  for(const seg of L){s=seg;if(q<=seg.d)break;q-=seg.d}
+  const p=Math.min(1,q/s.d);
+  const finish=()=>{if($('spark').checked)sparkles(c,W,H,time);
+    const dark=Math.max(1-time,time-(total()-1),0);if(dark>0){c.fillStyle=`rgba(0,0,0,${Math.min(1,dark)})`;c.fillRect(0,0,W,H)}};
+  if(s.type==='studio'){albumEnd(c,W,H,q);finish();return}
   const img=spreadImage(s.i),ratio=img.height/img.width;
-  const bw=Math.min(W*.86,H*.74/ratio),bh=bw*ratio,pw=bw/2,cy=H/2,cx=W/2,y=cy-bh/2;
-  const spread=()=>{shadow(c,cx-pw,y,bw,bh);c.drawImage(img,cx-pw,y,bw,bh);crease(c,cx,y,bh)};
-  if(['left','swap','right','back'].includes(s.type)){
-    const k=Math.min(W*.9/pw,H*.88/bh),full=[cx-pw*k/2,cy-bh*k/2,pw*k,bh*k],L0=[cx-pw,y,pw,bh],R0=[cx,y,pw,bh],push=.025;
-    const e=s.type==='left'||s.enter?ease(Math.min(1,q/1.1)):s.type==='back'?1-ease(p):1;
-    spread();veil(c,W,H,e*1.15);
-    if(s.type==='left')print(c,img,0,grow(lerp(L0,full,e),1+push*p));
-    if(s.type==='swap'){const m=ease(p),a=grow(full,1+push),b=[...full];a[0]-=m*W;b[0]+=(1-m)*W;print(c,img,0,a);print(c,img,1,b)}
-    if(s.type==='right')print(c,img,1,s.enter?grow(lerp(R0,full,e),1+push*p):grow(full,1+push*p));
-    if(s.type==='back')print(c,img,1,lerp(R0,grow(full,1+push),e));
-  }else{
-    const close=Math.min(W*.92/bw,H*.88/bh);
-    let zoom=1+.012*Math.sin(Math.PI*p);
-    if(s.type==='in')zoom=mix(1,close,ease(p));
-    if(s.type==='hold')zoom=close*(1+.012*Math.sin(Math.PI*p));
-    if(s.type==='out')zoom=mix(close,1,ease(p));
-    if(s.type==='turn'||s.type==='open'||s.type==='end')zoom=1;
-    c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy);
-    if(s.type==='cover'){
-      shadow(c,cx-pw/2,y,pw,bh);c.drawImage(coverPage(pw,bh),cx-pw/2,y,pw,bh);
-    }else if(s.type==='open'){
-      const e=ease(p),sx=cx-pw/2*(1-e);
-      shadow(c,sx,y,pw,bh);page(c,img,1,sx,y,pw,bh);
-      curl(c,e,sx,cy,pw,bh,coverPage(pw,bh),-1,img,0);
-    }else if(s.type==='turn'){
-      const n=spreadImage(s.i+1);
-      shadow(c,cx-pw,y,bw,bh);page(c,img,0,cx-pw,y,pw,bh);page(c,n,1,cx,y,pw,bh);
-      crease(c,cx,y,bh);
-      curl(c,ease(p),cx,cy,pw,bh,img,1,n,0);
-    }else spread();
-    c.restore();
+  let bw=Math.min(W*.74,H*.68/ratio);
+  const bh=bw*ratio,pw=bw/2,cy=H/2,cx=W/2,y=cy-bh/2;
+  const close=Math.min(W*.94/bw,H*.9/bh);
+  let zoom=1,fx=0;
+  if(s.type==='in')zoom=mix(1,close,ease(p));
+  if(s.type==='hold')zoom=close*(1+.012*Math.sin(Math.PI*p));
+  if(s.type==='left'||s.type==='right'){
+    // camera glides into one page of the open album, rests, then glides back
+    const e=ease(Math.max(0,Math.min(1,q/1.2,(s.d-q)/1.2)));
+    zoom=mix(1,Math.min(W*.94/pw,H*.92/bh),e);fx=(s.type==='left'?-pw/2:pw/2)*e;
   }
-  // soft fades around the title card and into the studio page
-  if(n0>0&&L[n0-1].type==='title')veil(c,W,H,1-q/.6);
-  if(s.type==='end'&&L[n0+1])veil(c,W,H,(q-(s.d-.6))/.6);
+  if(s.type==='out')zoom=mix(close,1,ease(p));
+  c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx-fx,-cy);
+  if(s.type==='cover'){
+    shadow(c,cx-pw/2,y,pw,bh);c.drawImage(coverPage(pw,bh),cx-pw/2,y,pw,bh);
+  }else if(s.type==='open'){
+    const e=ease(p),sx=cx-pw/2*(1-e);
+    shadow(c,sx,y,pw,bh);page(c,img,1,sx,y,pw,bh);
+    curl(c,e,sx,cy,pw,bh,coverPage(pw,bh),-1,img,0);
+  }else if(s.type==='turn'){
+    const n=spreadImage(s.i+1);
+    shadow(c,cx-pw,y,bw,bh);page(c,img,0,cx-pw,y,pw,bh);page(c,n,1,cx,y,pw,bh);
+    crease(c,cx,y,bh);
+    curl(c,ease(p),cx,cy,pw,bh,img,1,n,0);
+  }else{
+    shadow(c,cx-pw,y,bw,bh);c.drawImage(img,cx-pw,y,bw,bh);crease(c,cx,y,bh);
+  }
+  c.restore();
+
+  if(time<3)albumText(c,$('title').value,W/2,H*.92,H*.065,W*.9,Math.min(1,time/1.2,(3-time)*2));
   finish();
 }
 
 const view=$('view').getContext('2d');
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function show(){const n=total();$('seek').max=n;t=Math.min(t,n);$('seek').value=t;
-  $('clock').textContent=fmt(t)+' / '+fmt(n);draw(view,view.canvas.width,view.canvas.height,t||(playing?0:Math.min(1.8,n)))}
+  $('clock').textContent=fmt(t)+' / '+fmt(n);cueDraw();draw(view,view.canvas.width,view.canvas.height,t||(playing?0:Math.min(1,n)))}
 function tick(now){if(!playing)return;t+=(now-last)/1000;last=now;
   if(t>=total()){t=total();playing=false;quiet();$('play').textContent='Play'}
   show();requestAnimationFrame(tick)}
 let song=null,actx=null,node=null,nextId=0;
 const audio=()=>actx||(actx=new AudioContext({sampleRate:48000}));
-function quiet(){if(node){node.stop();node=null}}
-function sing(){quiet();if(!song||!playing)return;node=audio().createBufferSource();node.buffer=song;node.loop=true;node.connect(actx.destination);actx.resume();node.start(0,t%song.duration)}
+function quiet(){if(node){node.stop();node=null}const l=$('listen');if(l)l.textContent='Listen from start'}
+function sing(){quiet();cueDraw();if(!song||!playing)return;const [a,b]=cue();
+  node=audio().createBufferSource();node.buffer=song;node.loop=true;node.loopStart=a;node.loopEnd=b;node.connect(actx.destination);actx.resume();node.start(0,a+t%(b-a))}
 $('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   // a long song unpacks to gigabytes of memory, so take only the opening 12 MB of a big MP3
   const mp3=f.type==='audio/mpeg'||/\.mp3$/i.test(f.name),big=f.size>12e6;
@@ -521,10 +529,11 @@ $('render').onclick=async()=>{
       if(ac){
         status.textContent='Adding the song…';
         const a=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>fail=e});a.configure(ac.cfg);
+        const [from,to]=cue(),first=Math.floor(from*48000),span=Math.max(1,Math.min(song.length,Math.floor(to*48000))-first);
         const len=Math.floor(total()*48000),n=4800,src=[0,1].map(i=>song.getChannelData(Math.min(i,song.numberOfChannels-1)));
         for(let at=0;at<len;at+=n){
           const m=Math.min(n,len-at),d=new Float32Array(m*2);
-          for(let ch=0;ch<2;ch++)for(let j=0;j<m;j++)d[ch*m+j]=src[ch][(at+j)%song.length]*Math.min(1,(len-at-j)/144000);
+          for(let ch=0;ch<2;ch++)for(let j=0;j<m;j++)d[ch*m+j]=src[ch][first+(at+j)%span]*Math.min(1,(len-at-j)/144000,from?(at+j)/14400:1);
           const ad=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:m,numberOfChannels:2,timestamp:at/48000*1e6,data:d});
           a.encode(ad);ad.close();
           while(a.encodeQueueSize>10&&!fail)await new Promise(r=>setTimeout(r,4));
@@ -552,6 +561,37 @@ $('render').onclick=async()=>{
   for(const el of document.querySelectorAll('input,select,#render,#play'))el.disabled=false;
 };
 show();
+
+// song trimming: the chosen part plays with the video, repeats if it is shorter, and fades out at the end
+function seconds(v){const p=String(v).trim().split(':').map(Number);return p.some(isNaN)?0:p.reduce((n,x)=>n*60+x,0)}
+function cue(){const d=song.duration,a=Math.min(Math.max(0,seconds($('sfrom').value)),Math.max(0,d-1));
+  let b=seconds($('sto').value);if(!b||b>d||b<a+1)b=d;return [a,b]}
+let peaks=null,peaksOf=null;
+function cueDraw(){
+  const box=$('trim');if(!box)return;box.hidden=!song;if(!song)return;
+  const cv=$('wave'),g=cv.getContext('2d'),W=cv.width,H=cv.height,d=song.duration,[a,b]=cue();
+  if(peaksOf!==song){const data=song.getChannelData(0),step=Math.floor(data.length/140);
+    peaks=Array.from({length:140},(_,i)=>{let m=0;for(let j=i*step;j<(i+1)*step;j+=64)m=Math.max(m,Math.abs(data[j]));return m});
+    const top=Math.max(...peaks)||1;peaks=peaks.map(v=>v/top);peaksOf=song}
+  const video=total(),used=video?Math.min(b,a+video):b;
+  g.clearRect(0,0,W,H);
+  peaks.forEach((v,i)=>{const at=i/140*d;g.fillStyle=at>=a&&at<used?'#1e4bc6':'#c6cbd3';const h=Math.max(3,v*(H-8));g.fillRect(i*W/140,(H-h)/2,W/140-1.5,h)});
+  g.fillStyle='#151a23';g.fillRect(Math.min(W-3,a/d*W),0,3,H);
+  $('cueinfo').textContent=`Song ${fmt(d)}. `+(!video?`Starts at ${fmt(a)}.`:b-a>=video?`Video uses ${fmt(a)} to ${fmt(a+video)}.`:`The part from ${fmt(a)} to ${fmt(b)} is shorter than the ${fmt(video)} video, so it repeats.`);
+}
+const cueChanged=()=>{cueDraw();if(playing)sing();else quiet()};
+function cueClear(){$('sfrom').value=$('sto').value='';peaksOf=null}
+for(const id of ['music','song','event'])$(id).addEventListener('change',cueClear);
+$('sfrom').onchange=$('sto').onchange=cueChanged;
+const wave=$('wave');
+function pickStart(e){if(!song||busy)return;const r=wave.getBoundingClientRect(),a=Math.floor(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*song.duration);
+  $('sfrom').value=fmt(a);if(seconds($('sto').value)<=a)$('sto').value='';cueDraw()}
+wave.onpointerdown=e=>{wave.setPointerCapture(e.pointerId);pickStart(e)};
+wave.onpointermove=e=>{if(wave.hasPointerCapture(e.pointerId))pickStart(e)};
+wave.onpointerup=cueChanged;
+$('listen').onclick=()=>{if(!song)return;if(node&&!playing){quiet();return}
+  playing=false;$('play').textContent='Play';quiet();const [a,b]=cue();
+  node=audio().createBufferSource();node.buffer=song;node.connect(actx.destination);actx.resume();node.start(0,a,b-a);$('listen').textContent='Stop listening'};
 
 // tabs, file names, drag and drop
 function tab(name){for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===name);

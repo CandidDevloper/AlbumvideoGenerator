@@ -1,4 +1,4 @@
-const C='album-v10';
+const C='album-v11';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','reel.html','ui.css','mp4-muxer.js','reels.js','studio.html','manifest.webmanifest','icon-192.png','icon-512.png','marcellus-latin-400-normal.woff2','marcellus-latin-ext-400-normal.woff2','manrope-latin-400-normal.woff2','manrope-latin-600-normal.woff2','manrope-latin-800-normal.woff2'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('album-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 // newest copy when online, saved copy when offline
