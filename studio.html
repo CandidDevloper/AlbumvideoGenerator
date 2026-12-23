@@ -1,15 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Manager</title><link rel="manifest" href="manifest.webmanifest">
-<style>
-body{margin:0 auto;max-width:900px;padding:14px;background:#0b0f1a;color:#f4ecdc;font:15px system-ui,sans-serif;color-scheme:dark}
-h1,h2{color:#e6c88a}a{color:#e6c88a}nav{display:flex;flex-wrap:wrap;gap:6px}
-button,input,select,textarea{font:inherit;color:inherit;background:#171d2e;border:1px solid #6d5c38;border-radius:9px;padding:8px 12px;max-width:100%}
-button{cursor:pointer}.on{background:#d9b56a;color:#1a1408}
-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}label{display:grid;gap:3px}
-.card{border:1px solid #3a3b4d;border-radius:12px;padding:10px 12px;margin:8px 0}.warn{color:#ffb4a0}textarea{width:100%;box-sizing:border-box}
-table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #3a3b4d;text-align:right}td:first-child,th:first-child{text-align:left}
-@media print{body{background:#fff;color:#000}nav,header,button,.noprint{display:none!important}h2{color:#000}}
-</style></head><body>
-<header><h1>Studio Manager</h1><p><a href="index.html">← Video maker</a></p></header><nav id="nav"></nav><main id="main"></main>
+<meta name="theme-color" content="#ffffff"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="ui.css"></head><body class="studio">
+<header class="bar"><div class="brand"><img src="icon-192.png" alt=""><h1>Studio Manager</h1></div><nav class="apps"><a href="index.html">Album maker</a><a href="reel.html">Reel maker</a><a href="studio.html" aria-current="page">Studio Manager</a></nav></header><div class="page"><nav id="nav" class="tabs"></nav><main id="main"></main></div>
 <script>
 const KEY='studio-data-v1',$=id=>document.getElementById(id);
 const blank=()=>({studio:{name:'',phone:'',address:'',gstin:''},clients:[],payments:[],expenses:[]});
@@ -25,16 +17,17 @@ const total=c=>(+c.amount||0)*(1+(+c.gst||0)/100),paid=c=>sum(db.payments.filter
 const byId=id=>db.clients.find(c=>c.id===id);
 const STATUS=['Enquiry','Booked','Shot','Photo selection','Editing','Album printing','Delivered','Cancelled'];
 const CF=[['name','Client name'],['phone','WhatsApp number','tel'],['event','Event (wedding, birthday…)'],['date','Event date','date'],['venue','Venue'],['staff','Photographer'],['status','Status',STATUS],['amount','Package amount ₹','number'],['gst','GST % (0 if none)','number'],['follow','Follow up on','date'],['notes','Notes']];
-function form(id,fields,v,label){return `<form id="${id}">`+fields.map(([k,l,t='text'])=>`<label>${l}`+(Array.isArray(t)?`<select name="${k}">${t.map(o=>{const[val,txt]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}"${val===v[k]?' selected':''}>${esc(txt)}</option>`}).join('')}</select>`:`<input name="${k}" type="${t}" value="${esc(v[k])}"${t==='number'?' min="0" step="any"':''}${['name','amount'].includes(k)&&id!=='cf'||k==='name'?' required':''}>`)+'</label>').join('')+`<button class="on">${label}</button></form>`}
+function form(id,fields,v,label){return `<form id="${id}">`+fields.map(([k,l,t='text'])=>`<label>${l}`+(Array.isArray(t)?`<select name="${k}">${t.map(o=>{const[val,txt]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}"${val===v[k]?' selected':''}>${esc(txt)}</option>`}).join('')}</select>`:`<input name="${k}" type="${t}" value="${esc(v[k])}"${t==='number'?' min="0" step="any"':''}${['name','amount'].includes(k)&&id!=='cf'||k==='name'?' required':''}>`)+'</label>').join('')+`<button class="primary">${label}</button></form>`}
 const onSubmit=(id,fn)=>{$(id).onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.target)))}};
-const card=c=>`<div class="card"><b>${esc(c.name)}</b> · ${esc(c.event)} · ${esc(c.date||'no date')} · ${esc(c.status)}<br>Balance ${rs(due(c))}${c.staff?' · '+esc(c.staff):''} <button data-open="${c.id}">Open</button></div>`;
+const card=c=>`<div class="card"><div><b>${esc(c.name)}</b><span class="tag">${esc(c.status)}</span><br><span class="none">${[c.event,c.date||'No date',c.staff].filter(Boolean).map(esc).join(', ')}. Balance ${rs(due(c))}</span></div><button data-open="${c.id}">Open</button></div>`;
 let tab='Home',current=null;
 const V={
 Home(){const live=db.clients.filter(c=>c.status!=='Cancelled');
   const next=live.filter(c=>c.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
   const follow=live.filter(c=>c.follow&&c.follow<=today());
   const owing=live.filter(c=>c.status!=='Enquiry'&&due(c)>0);
-  return `<h2>Pending payments: ${rs(owing.reduce((n,c)=>n+due(c),0))}</h2><h2>Follow up today</h2>${follow.map(card).join('')||'Nothing due.'}<h2>Upcoming events</h2>${next.map(c=>(next.some(o=>o!==c&&o.date===c.date)?'<div class="warn">⚠ More than one event on this date</div>':'')+card(c)).join('')||'None.'}`},
+  const empty=t=>`<p class="none">${t}</p>`;
+  return `<div class="stats"><div><span>Pending payments</span><strong>${rs(owing.reduce((n,c)=>n+due(c),0))}</strong></div><div><span>Upcoming events</span><strong>${next.length}</strong></div><div><span>Follow-ups due</span><strong>${follow.length}</strong></div></div><div class="cols"><section><h2>Follow up today</h2>${follow.map(card).join('')||empty('Nothing due today.')}</section><section><h2>Upcoming events</h2>${next.map(c=>(next.some(o=>o!==c&&o.date===c.date)?'<div class="warn">More than one event on this date</div>':'')+card(c)).join('')||empty('No upcoming events. Add a booking under Clients.')}</section></div>`},
 Clients(){return `<h2>${current?'Edit client':'New enquiry or booking'}</h2>${form('cf',CF,byId(current)||{status:'Enquiry',gst:0},'Save client')}<div id="extra"></div><h2>All clients</h2><input id="find" placeholder="Search name, phone or event"><div id="list"></div>`},
 Expenses(){return `<h2>Add expense</h2>${form('ef',[['date','Date','date'],['type','Type',['Printing','Album','Freelancer','Travel','Rent','Equipment','Salary','Other']],['amount','Amount ₹','number'],['client','For event',[['','General'],...db.clients.map(c=>[c.id,c.name+' '+c.event])]],['note','Note']],{date:today()},'Add expense')}`+
   [...db.expenses].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="card">${esc(x.date)} · ${esc(x.type)} · ${rs(x.amount)} · ${esc(byId(x.client)?.name||'General')} ${esc(x.note)} <button data-del="expenses:${x.id}">Delete</button></div>`).join('')},

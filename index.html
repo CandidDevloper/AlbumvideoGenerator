@@ -2,135 +2,124 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Album Video Maker</title>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#120b2b"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="ui.css">
 <script src="mp4-muxer.js"></script>
-<style>
-@font-face{font-family:Marcellus;font-weight:400;font-display:swap;src:url(marcellus-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20C0}
-@font-face{font-family:Marcellus;font-weight:400;font-display:swap;src:url(marcellus-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2122}
-@font-face{font-family:Manrope;font-weight:400;font-display:swap;src:url(manrope-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:Manrope;font-weight:600;font-display:swap;src:url(manrope-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:Manrope;font-weight:800;font-display:swap;src:url(manrope-latin-800-normal.woff2) format('woff2')}
-:root{--ink:#f7f3ff;--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.22);--base:#120b2b;color-scheme:dark}
-@media(prefers-color-scheme:light){:root{--ink:#1e1440;--glass:rgba(255,255,255,.45);--edge:rgba(255,255,255,.85);--base:#e9e4fb;color-scheme:light}}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-#save{color:inherit;font-weight:800;font-size:18px}
-body{margin:0;min-height:100vh;color:var(--ink);font:15px Manrope,system-ui,sans-serif;background:radial-gradient(at 10% 15%,#d6409f88,transparent 45%),radial-gradient(at 90% 5%,#2aa8ff77,transparent 45%),radial-gradient(at 70% 95%,#ffb34766,transparent 45%),var(--base);background-attachment:fixed}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 22px 0}
-h1{font:30px Marcellus,Georgia,serif;margin:0}
-main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;padding:20px;align-items:start}
-.glass{background:var(--glass);border:1px solid var(--edge);border-radius:24px;padding:18px;backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);box-shadow:inset 0 1px 0 var(--edge),0 20px 50px #0004}
-label{display:block;margin-bottom:14px;font-weight:600}
-input,select{display:block;width:100%;margin-top:6px;padding:10px;font:inherit;color:inherit;background:var(--glass);border:1px solid var(--edge);border-radius:12px}
-option{color:#111;background:#fff}
-input[type=checkbox]{display:inline;width:auto;margin-right:8px}
-input::file-selector-button{font:inherit;border:0;border-radius:8px;padding:5px 10px;margin-right:8px}
-button{font:600 15px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:99px;padding:10px 18px;cursor:pointer}
-button.main,button.on{background:linear-gradient(120deg,#c02d8b,#5b4be0);color:#fff}
-button:disabled{opacity:.4}button:focus-visible,input:focus-visible{outline:3px solid #ffb347}
-#render{width:100%;padding:14px}
-canvas{display:block;width:100%;height:auto;border-radius:16px;background:#000}
-.row{display:flex;gap:10px;align-items:center;margin-top:12px}.row input{flex:1;min-width:0;margin:0;padding:0}
-#sw{display:flex;gap:8px;margin:0 0 14px}#sw button{width:44px;height:44px;padding:0;border-radius:14px}#sw .on{outline:3px solid #ffb347}
-#thumbs{display:flex;gap:10px;overflow-x:auto;margin-top:12px}#thumbs div{flex:none;width:150px;font-size:12px;overflow:hidden}#thumbs button{padding:2px 11px;margin:4px 4px 0 0}
-.side{min-width:0}
-body.mobile header,body.mobile main{max-width:460px;margin:0 auto}
-body.mobile main{grid-template-columns:minmax(0,1fr);padding:12px}
-body.mobile .side{order:-1}body.mobile button{min-height:46px}
-#player:fullscreen,body.full #player{display:flex;flex-direction:column;justify-content:center;background:#000;color:#fff;padding:0 0 10px}
-body.full #player{position:fixed;inset:0;z-index:20}body.full .glass{backdrop-filter:none;-webkit-backdrop-filter:none}
-#player:fullscreen canvas,body.full #player canvas{flex:1;min-height:0;object-fit:contain;border-radius:0}
-#player:fullscreen .row,body.full #player .row{padding:0 16px}#player:fullscreen button,body.full #player button{color:#fff}
-body.mobile #opts{order:1}
-/* PC: everything on one screen */
-body:not(.mobile){height:100vh;height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;font-size:13px}
-body:not(.mobile) header{padding:8px 16px 0}body:not(.mobile) h1{font-size:24px}body:not(.mobile) header button{padding:6px 14px}
-body:not(.mobile) main{flex:1;min-height:0;width:100%;grid-template-columns:250px minmax(0,1fr) 250px;grid-template-rows:minmax(0,1fr);gap:10px;padding:10px 16px;align-items:stretch}
-body:not(.mobile) .glass{padding:12px;border-radius:18px;min-height:0;overflow:auto}
-body:not(.mobile) .side{grid-column:2;grid-row:1;display:flex;flex-direction:column;overflow:hidden}
-body:not(.mobile) main>section:first-child{grid-column:1;grid-row:1}
-body:not(.mobile) #opts{grid-column:3;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:0 8px;align-content:start}
-body:not(.mobile) #opts>*{grid-column:1/-1;min-width:0;margin-top:0}
-body:not(.mobile) #opts>label:has(#hold),body:not(.mobile) #opts>label:has(#turn){grid-column:auto;display:flex;flex-direction:column;justify-content:flex-end}
-body:not(.mobile) label{margin-bottom:8px}
-body:not(.mobile) input,body:not(.mobile) select{margin-top:3px;padding:5px 8px;border-radius:9px}
-body:not(.mobile) input[type=checkbox]{padding:0}
-body:not(.mobile) #sw{margin:4px 0 8px}body:not(.mobile) #sw button{width:36px;height:36px}
-body:not(.mobile) #player{flex:1;min-height:0;display:flex;flex-direction:column}
-body:not(.mobile) #player canvas{flex:1;min-height:0;object-fit:contain;background:transparent}
-body:not(.mobile) .row{margin-top:8px}
-body:not(.mobile) #thumbs{flex:none;margin-top:8px}body:not(.mobile) #thumbs div{width:120px;font-size:11px;white-space:nowrap}
-body:not(.mobile) #thumbs button{padding:0 9px}
-/* v9 theme: midnight navy and champagne gold */
-:root{--ink:#f4ecdc;--glass:rgba(255,255,255,.045);--edge:rgba(214,180,112,.28);--base:#0b0f1a;color-scheme:dark}
-body{background:radial-gradient(ellipse at 50% -10%,#24304d,transparent 65%),var(--base);background-attachment:fixed}
-h1{color:#e6c88a;letter-spacing:.02em}
-.glass{background:linear-gradient(160deg,rgba(32,41,64,.82),rgba(17,22,36,.88));box-shadow:inset 0 1px 0 rgba(255,236,190,.1),0 18px 40px #0008}
-option{color:#f4ecdc;background:#171d2e}
-button.main,button.on{background:linear-gradient(180deg,#ecd29a,#c39a52);color:#1a1408;border-color:#f0dcae}
-#player button.main{color:#1a1408}
-input,select{background:rgba(5,8,16,.45)}
-input[type=checkbox],input[type=range]{accent-color:#d9b56a}
-input::file-selector-button{background:rgba(214,180,112,.16);color:#f0d9a6;border:1px solid var(--edge)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f0dcae}
-#sw{flex-wrap:wrap}#sw button.on{outline:2px solid #fff;outline-offset:1px}
-body:not(.reel) .reelonly,body.reel #sw,body.reel label:has(#cover),body.reel label:has(#border),body.reel label:has(#bcol),body.reel label:has(#tour){display:none!important}
-body.reel #view{object-fit:contain;max-height:75vh}
-body.reel #thumbs canvas{height:80px;object-fit:contain}
-</style></head><body>
-<header><h1>Album Video Maker</h1><div><a href="studio.html" style="color:inherit;margin-right:10px">Studio Manager</a><button id="pc">PC mode</button> <button id="phone">Phone mode</button></div></header>
+</head><body class="editor empty">
+<header class="bar">
+  <div class="brand"><img src="icon-192.png" alt=""><h1>Album Video Maker</h1></div>
+  <nav class="apps"><a href="index.html" aria-current="page">Album maker</a><a href="reel.html">Reel maker</a><a href="studio.html">Studio Manager</a></nav>
+  <div class="actions">
+    <label class="btn filebtn">Open project<input type="file" id="popen" accept=".albumproj"></label>
+    <button id="psave">Save project</button>
+    <button id="render" class="primary" disabled>Render video</button>
+  </div>
+</header>
 <main>
-<section class="glass">
-<label>Video type<select id="vtype"><option value="album">Album, wide 16:9</option><option value="reel">Photo reel, tall 9:16</option></select></label>
-<label>Event template<select id="event"><option value="">Custom</option><option value="wedding">Wedding</option><option value="birthday">Birthday</option><option value="baby">Baby shoot</option><option value="house">Housewarming</option><option value="party">Party</option></select></label>
-<label class="reelonly">Animation style<select id="style"><option value="diamond">Golden diamond reveal</option><option value="shutter">Shutter slices</option><option value="tiles">3D flip mosaic</option><option value="whip">Whip zoom flash</option><option value="prints">Falling prints</option></select></label>
-<p><button id="psave">Save project</button></p><label>Open project<input type="file" id="popen" accept=".albumproj"></label>
-<label>Album sheets or photos<br><input type="file" id="files" accept="image/jpeg,image/png" multiple></label>
-<label>Cover page<br><input type="file" id="cover" accept="image/jpeg,image/png"></label>
-Background<div id="sw"></div><input type="hidden" id="bg" value="0">
-<label>Border style<select id="border"><option value="double">Classic double line</option><option value="corners">Royal corners</option><option value="pearls">Pearl string</option><option value="deco">Art deco</option><option value="vine">Floral vines</option><option value="frame">Broad frame</option><option value="none">No border</option></select></label>
-<label>Border colour<select id="bcol"><option value="#d9b56a">Gold</option><option value="#d5dbe4">Silver</option><option value="#e3a58f">Rose gold</option><option value="#fffaf0">Ivory</option></select></label>
-<label hidden>Own background photo<br><input type="file" id="bgfile" accept="image/*"></label>
-<label>Music<select id="music"><option value="piano">Gentle piano (built in)</option><option value="lullaby">Soft lullaby (built in)</option><option value="festive">Happy celebration (built in)</option><option value="own">My own song</option><option value="none">No music</option></select></label>
-<label>My own song (MP3, M4A or WAV)<input type="file" id="song" accept="audio/*"></label>
-</section>
-<section class="glass" id="opts">
-<label>Opening title<input id="title" placeholder="Saanvi’s First Year Journey"></label>
-<label>Studio end page photo or logo<input type="file" id="studio" accept="image/*"></label>
-<label>End page text
-<input id="sabove" placeholder="Top line: Captured with love by" aria-label="Top line">
-<input id="sname" placeholder="Studio name" aria-label="Studio name">
-<input id="sline" placeholder="For Photography Services" aria-label="Services line">
-<input id="sinfo" placeholder="Phone or address" aria-label="Phone or address"></label>
-<label><input type="checkbox" id="spark" checked>Golden sparkles</label>
-<label>Seconds to stay on each close-up<br><input type="number" id="hold" value="3" min="1" max="20"></label>
-<label>Page turn seconds<br><input type="number" id="turn" value="1.8" min="0.8" max="5" step="0.1"></label>
-<label><input type="checkbox" id="tour" checked> Zoom into left page, then right page</label>
-<label>Quality<br><select id="q"><option value="1080">Full HD 1080p</option><option value="720">HD 720p (smaller file)</option><option value="2160">4K 2160p</option></select></label>
-<label>Video name<br><input id="name" placeholder="Priya and Arjun Wedding"></label>
-<button id="render" class="main" disabled>Render video</button> <button id="cancel" hidden>Cancel</button>
-<p><a id="save" hidden>Save video</a> <button id="share" hidden>Share video</button></p>
-<p id="status" role="status">Add your sheets to begin.</p>
-</section>
-<div class="side glass">
-<div id="player"><canvas id="view" width="1280" height="720"></canvas>
-<div class="row"><button class="main" id="play" disabled>Play</button><input type="range" id="seek" min="0" value="0" step="0.01" aria-label="Preview position"><span id="clock">0:00</span><button id="fs" title="Full screen (F)" aria-label="Full screen">⛶</button></div></div>
-<div id="thumbs"></div>
+<aside class="panel">
+  <div class="tabs" role="tablist"><button role="tab" data-tab="media">Media</button><button role="tab" data-tab="style">Style</button><button role="tab" data-tab="text">Titles</button><button role="tab" data-tab="export">Export</button></div>
+  <div data-panel="media">
+    <input type="hidden" id="vtype" value="album">
+    <label class="file big"><span>Album sheets or photos<small>Any size or shape: JPEG, PNG or WebP. You can also drag them here.</small></span><b>Add files</b><input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <label class="albumonly">Image layout<select id="layout"><option value="auto">Automatic</option><option value="spread">Every image is a two-page sheet</option><option value="single">Every image is a single page</option></select></label>
+    <label class="file"><span>Cover page<small>Optional</small></span><b>Browse</b><input type="file" id="cover" accept="image/jpeg,image/png,image/webp"></label>
+    <label>Music<select id="music"><option value="piano">Gentle piano (built in)</option><option value="lullaby">Soft lullaby (built in)</option><option value="festive">Happy celebration (built in)</option><option value="own">My own song</option><option value="none">No music</option></select></label>
+    <label class="file"><span>My own song<small>MP3, M4A or WAV</small></span><b>Browse</b><input type="file" id="song" accept="audio/*"></label>
+  </div>
+  <div data-panel="style">
+    <label>Event template<select id="event"><option value="">Custom</option><option value="wedding">Wedding</option><option value="birthday">Birthday</option><option value="baby">Baby shoot</option><option value="house">Housewarming</option><option value="party">Party</option></select></label>
+    <label class="reelonly">Transition<select id="style"><option value="fade">Soft crossfade</option><option value="diamond">Golden diamond reveal</option><option value="shutter">Shutter slices</option><option value="tiles">3D flip mosaic</option><option value="whip">Whip zoom flash</option><option value="prints">Falling prints</option></select></label>
+    <fieldset class="albumonly"><legend>Background</legend><div id="sw"></div><input type="hidden" id="bg" value="0"></fieldset>
+    <label hidden>Own background photo<input type="file" id="bgfile" accept="image/*"></label>
+    <div class="pair">
+      <label>Border<select id="border"><option value="none">No border</option><option value="double">Classic double line</option><option value="corners">Royal corners</option><option value="pearls">Pearl string</option><option value="deco">Art deco</option><option value="vine">Floral vines</option><option value="frame">Broad frame</option></select></label>
+      <label>Border colour<select id="bcol"><option value="#d9b56a">Gold</option><option value="#d5dbe4">Silver</option><option value="#e3a58f">Rose gold</option><option value="#fffaf0">Ivory</option></select></label>
+    </div>
+    <div class="pair">
+      <label>Close-up seconds<input type="number" id="hold" value="3" min="1" max="20"></label>
+      <label>Page turn seconds<input type="number" id="turn" value="1.8" min="0.8" max="5" step="0.1"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="tour" checked>Show left and right pages close up</label>
+    <label class="check"><input type="checkbox" id="spark">Golden sparkles in the background</label>
+  </div>
+  <div data-panel="text">
+    <label>Opening title<input id="title" placeholder="Saanvi’s First Year Journey"></label>
+    <fieldset><legend>Studio end page</legend>
+      <label class="file"><span>Photo or logo<small>Optional</small></span><b>Browse</b><input type="file" id="studio" accept="image/*"></label>
+      <input id="sabove" placeholder="Top line: Captured with love by" aria-label="Top line">
+      <input id="sname" placeholder="Studio name" aria-label="Studio name">
+      <input id="sline" placeholder="For Photography Services" aria-label="Services line">
+      <input id="sinfo" placeholder="Phone or address" aria-label="Phone or address">
+    </fieldset>
+  </div>
+  <div data-panel="export">
+    <label>Video name<input id="name" placeholder="Priya and Arjun Wedding"></label>
+    <label>Quality<select id="q"><option value="1080">Full HD 1080p</option><option value="720">HD 720p (smaller file)</option><option value="2160">4K 2160p</option></select></label>
+    <p class="hint">The video is made on this device as an MP4 file. Your photos are not uploaded.</p>
+  </div>
+</aside>
+<div class="stage">
+  <div id="player">
+    <div class="screen"><canvas id="view" width="1280" height="720"></canvas>
+      <div class="emptystate"><strong>Add your album sheets to begin</strong><span>Drag photos here, or choose them from this device.</span><button id="emptyadd" class="primary">Add files</button></div></div>
+    <div class="row"><button id="play" disabled>Play</button><input type="range" id="seek" min="0" value="0" step="0.01" aria-label="Preview position"><span id="clock">0:00</span><button id="fs" title="Full screen (F)" aria-label="Full screen">⛶</button></div>
+  </div>
+  <div class="output">
+    <p id="status" role="status">Add your sheets to begin.</p>
+    <div class="actions"><button id="cancel" hidden>Cancel</button><a id="save" class="btn primary" hidden>Save video</a><button id="share" hidden>Share video</button></div>
+    <div id="progress" hidden><div id="bar"></div></div>
+  </div>
+  <div id="thumbs"></div>
 </div>
 </main>
-<script>
-const $=id=>document.getElementById(id);
+<script>const $=id=>document.getElementById(id);
 let sheets=[],cover=null,own=null,t=0,playing=false,busy=false,stop=false,last=0;
 const reel=()=>$('vtype').value==='reel';
 const load=async(f,small)=>{const m=document.body.classList.contains('mobile');
-  if(!reel())return createImageBitmap(f,{resizeWidth:small?(m?1600:2000):(m?3000:4800),resizeQuality:'high'});
-  const full=await createImageBitmap(f),k=Math.min(1,(small?1000:m?2560:3840)/Math.max(full.width,full.height));
+  const full=await createImageBitmap(f),cap=reel()?(small?1000:m?2560:3840):(small?(m?1600:2000):(m?3000:4800));
+  const k=Math.min(1,cap/Math.max(full.width,full.height));
   if(k===1)return full;
-  const out=await createImageBitmap(full,{resizeWidth:Math.round(full.width*k),resizeQuality:'high'});full.close();return out};
+  const out=await createImageBitmap(full,{resizeWidth:Math.max(1,Math.round(full.width*k)),resizeHeight:Math.max(1,Math.round(full.height*k)),resizeQuality:'high'});full.close();return out};
 // keep full-size pictures only for the listed sheets; the rest use their small preview
 async function sharpen(keep){
+  if(!reel()){const list=book().list;list.forEach((o,i)=>{if(!keep.includes(i))o.img=o.src=null});keep=keep.flatMap(i=>list[i]?list[i].items:[])}
   for(const [i,s] of sheets.entries())if(!keep.includes(i)&&s.img!==s.small){s.img.close();s.img=s.small}
   for(const i of keep){const s=sheets[i];if(s&&s.img===s.small)s.img=await load(s.file)}
+}
+// The album is built from whatever sizes are added. Wide images are two-page sheets;
+// other images are single pages, placed two to a spread like a printed album.
+let bookCache=null,bookKey='';
+function book(){
+  const mode=$('layout').value,key=mode+'|'+sheets.map(s=>s.id).join();
+  if(key===bookKey)return bookCache;
+  const aspect=s=>s.small.width/s.small.height,median=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
+  const wide=s=>mode==='spread'||(mode==='auto'&&aspect(s)>=1.9),list=[];let waiting=null;
+  sheets.forEach((s,i)=>{
+    if(wide(s)){if(waiting){list.push(waiting);waiting=null}list.push({type:'sheet',items:[i]})}
+    else if(waiting){waiting.items.push(i);waiting.type='pair';list.push(waiting);waiting=null}
+    else waiting={type:'single',items:[i]}});
+  if(waiting)list.push(waiting);
+  const spreads=sheets.filter(wide),page=spreads.length?median(spreads.map(aspect))/2:Math.min(1.5,Math.max(.66,median(sheets.map(aspect))||1.5));
+  bookKey=key;return bookCache={list,R:page*2};
+}
+// one spread picture: the original sheet, or pages composed on paper without cropping
+function spreadImage(i){
+  const {list,R}=book(),o=list[i],imgs=o.items.map(n=>sheets[n].img);
+  if(o.type==='sheet'&&Math.abs(imgs[0].width/imgs[0].height/R-1)<.03)return imgs[0];
+  if(o.img&&o.src.every((x,n)=>x===imgs[n]))return o.img;
+  const full=o.items.some(n=>sheets[n].img!==sheets[n].small),max=full?(document.body.classList.contains('mobile')?3000:4800):2000;
+  const widest=Math.max(...imgs.map(m=>Math.max(m.width,m.height*R)));
+  const cv=document.createElement('canvas');cv.width=Math.round(Math.min(max,o.type==='sheet'?widest:widest*2));cv.height=Math.round(cv.width/R);
+  const g=cv.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fbf9f5';g.fillRect(0,0,cv.width,cv.height);
+  const place=(m,x,w)=>{const pad=Math.abs(m.width/m.height/(w/cv.height)-1)<.03?0:cv.height*.035,k=Math.min((w-2*pad)/m.width,(cv.height-2*pad)/m.height);
+    g.drawImage(m,x+(w-m.width*k)/2,(cv.height-m.height*k)/2,m.width*k,m.height*k)};
+  if(o.type==='sheet')place(imgs[0],0,cv.width);
+  else if(o.type==='pair'){place(imgs[0],0,cv.width/2);place(imgs[1],cv.width/2,cv.width/2)}
+  else{ // a lone page: the photo on the right, a soft wash of it on the left
+    const m=imgs[0],t=document.createElement('canvas');t.width=96;t.height=96;const tg=t.getContext('2d');tg.filter='blur(5px)';tg.drawImage(m,-8,-8,112,112);
+    g.drawImage(t,0,0,cv.width/2,cv.height);g.fillStyle='rgba(251,249,245,.55)';g.fillRect(0,0,cv.width/2,cv.height);
+    place(m,cv.width/2,cv.width/2)}
+  o.img=cv;o.src=imgs;return cv;
 }
 let pending=0;
 function loading(n){pending+=n;if(pending){playing=false;quiet();$('play').textContent='Play'}
@@ -143,15 +132,21 @@ function timeline(){
   const H=clamp('hold',3,1,20),T=clamp('turn',1.8,.8,5),L=[];
   const add=(type,d,i)=>L.push({type,d,i});
   if(!sheets.length)return L;
+  if($('title').value.trim())add('title',3.5,0);
   if(cover){add('cover',2.5,0);add('open',T*1.2,0)}
-  sheets.forEach((s,i)=>{
+  const list=book().list,last=list.length-1;
+  list.forEach((o,i)=>{
     if($('tour').checked){
-      add('rest',.7,i);add('left',H+2.4,i);add('rest',.5,i);add('right',H+2.4,i);add('rest',.5,i);
+      // whole spread, left page, slide to right page, back to the spread
+      add('rest',1.4,i);
+      if(o.type==='single')L.push({type:'right',d:H+1,i,enter:true});
+      else{add('left',H+1,i);add('swap',.9,i);add('right',H,i)}
+      add('back',1,i);
     }else{add('in',1,i);add('hold',H,i);add('out',.8,i)}
-    if(i<sheets.length-1)add('turn',T,i);
+    if(i<last)add('turn',T,i);
   });
-  add('end',2,sheets.length-1);
-  if(studio||['sabove','sname','sline','sinfo'].some(id=>$(id).value.trim()))add('studio',6,sheets.length-1);
+  add('end',2,last);
+  if(studio||['sabove','sname','sline','sinfo'].some(id=>$(id).value.trim()))add('studio',6,last);
   return L;
 }
 const total=()=>timeline().reduce((a,s)=>a+s.d,0);
@@ -162,24 +157,35 @@ const BG=[['Royal maroon','#7a1f38','#1c050c','#e2b866','bokeh'],['Midnight gold
 ['Purple velvet','#54206b','#12041c','#e6c27a','curtain'],['Black and gold','#2a2620','#050403','#d9ae55','rays'],
 ['Rose blush','#ffe9e6','#d99a9c','#fff6ee','bokeh'],['Pearl marble','#ffffff','#d9d6d0','#a8946a','marble'],
 ['Sapphire stage','#1f5fa8','#04112b','#bfe0ff','rays'],['Red curtain','#a3141f','#2a0206','#ffcf7a','curtain']],OWN=BG.length;
-function background(c,W,H){
+const light=()=>[3,6,7].includes(+$('bg').value);
+function paintBackground(c,W,H){
   const v=+$('bg').value;
   if(v===OWN&&own){const k=Math.max(W/own.width,H/own.height);
-    c.drawImage(own,(W-own.width*k)/2,(H-own.height*k)/2,own.width*k,own.height*k);border(c,W,H);return}
+    c.drawImage(own,(W-own.width*k)/2,(H-own.height*k)/2,own.width*k,own.height*k);
+    c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,0,W,H);border(c,W,H);return}
   const [,a,b,g,kind]=BG[v]||BG[0];
-  const r=c.createRadialGradient(W/2,H*.4,0,W/2,H/2,W*.65);r.addColorStop(0,a);r.addColorStop(1,b);
+  const r=c.createRadialGradient(W/2,H*.42,0,W/2,H/2,Math.hypot(W,H)*.56);r.addColorStop(0,a);r.addColorStop(1,b);
   c.fillStyle=r;c.fillRect(0,0,W,H);
   c.save();c.fillStyle=c.strokeStyle=g;
-  if(kind==='bokeh')for(let i=0;i<70;i++){c.globalAlpha=.08+(i%5)*.03;c.beginPath();c.arc((i*373.7)%1000/1000*W,(i*617.3)%1000/1000*H,W*(.002+(i%7)*.0015),0,7);c.fill()}
-  if(kind==='rays'){c.globalAlpha=.07;for(let i=-5;i<=5;i++){c.beginPath();c.moveTo(W/2,-H*.2);c.lineTo(W/2+i*W*.16-W*.035,H);c.lineTo(W/2+i*W*.16+W*.035,H);c.fill()}}
-  if(kind==='damask'){c.globalAlpha=.14;c.lineWidth=W*.001;const d=W/16;
+  if(kind==='rays'){c.globalAlpha=.035;for(let i=-4;i<=4;i++){c.beginPath();c.moveTo(W/2,-H*.3);c.lineTo(W/2+i*W*.19-W*.04,H);c.lineTo(W/2+i*W*.19+W*.04,H);c.fill()}}
+  if(kind==='damask'){c.globalAlpha=.055;c.lineWidth=W*.0008;const d=W/18;
     for(let y=0;y<H+d;y+=d)for(let x=0;x<W+d;x+=d){c.beginPath();c.moveTo(x,y-d/2);c.quadraticCurveTo(x,y,x+d/2,y);c.quadraticCurveTo(x,y,x,y+d/2);c.quadraticCurveTo(x,y,x-d/2,y);c.quadraticCurveTo(x,y,x,y-d/2);c.stroke()}}
-  if(kind==='curtain')for(let i=0;i<14;i++){const x=i*W/14,f=c.createLinearGradient(x,0,x+W/14,0);
-    f.addColorStop(0,'rgba(0,0,0,.45)');f.addColorStop(.5,'rgba(255,255,255,.09)');f.addColorStop(1,'rgba(0,0,0,.45)');c.fillStyle=f;c.fillRect(x,0,W/14+1,H)}
-  if(kind==='marble'){c.globalAlpha=.22;for(let i=0;i<14;i++){c.lineWidth=W*(.0005+(i%4)*.0006);let x=(i*271)%1000/1000*W,y=0;c.beginPath();c.moveTo(x,y);
+  if(kind==='curtain')for(let i=0;i<12;i++){const x=i*W/12,f=c.createLinearGradient(x,0,x+W/12,0);
+    f.addColorStop(0,'rgba(0,0,0,.22)');f.addColorStop(.5,'rgba(255,255,255,.03)');f.addColorStop(1,'rgba(0,0,0,.22)');c.fillStyle=f;c.fillRect(x,0,W/12+1,H)}
+  if(kind==='marble'){c.globalAlpha=.12;for(let i=0;i<9;i++){c.lineWidth=W*(.0004+(i%4)*.0005);let x=(i*271)%1000/1000*W,y=0;c.beginPath();c.moveTo(x,y);
     while(y<H){const nx=x+Math.sin(i*3+y/H*9)*W*.05;c.quadraticCurveTo(x+W*.03,y+H*.06,nx,y+H*.14);x=nx;y+=H*.14}c.stroke()}}
   c.restore();border(c,W,H);
 }
+// painted once per size and style, then reused for every frame
+const backs=new Map();let ownVersion=0;
+function backdrop(W,H){
+  const key=[W,H,$('bg').value,$('border').value,$('bcol').value,ownVersion].join();
+  let o=backs.get(key);if(o)return o;
+  if(backs.size>5)backs.clear();
+  o=document.createElement('canvas');o.width=W;o.height=H;paintBackground(o.getContext('2d'),W,H);backs.set(key,o);return o;
+}
+function background(c,W,H){c.drawImage(backdrop(W,H),0,0)}
+function veil(c,W,H,a){if(a<=0)return;c.save();c.globalAlpha=Math.min(1,a);c.drawImage(backdrop(W,H),0,0);c.restore()}
 function border(c,W,H){
   const style=$('border').value,col=$('bcol').value;if(style==='none')return;
   const m=W*.02,u=W*.01;
@@ -207,10 +213,10 @@ function border(c,W,H){
 function page(c,img,half,x,y,w,h){
   c.drawImage(img,half*img.width/2,0,img.width/2,img.height,x,y,w,h);
 }
-function fit(img,pw,ph){ // cover photo cropped to one page
-  const o=document.createElement('canvas');o.width=Math.round(img.width/2);o.height=Math.round(o.width*ph/pw);
-  const k=Math.min(o.width/img.width,o.height/img.height);
-  const g=o.getContext('2d');g.filter='blur(30px) brightness(.6)';g.drawImage(img,-60,-60,o.width+120,o.height+120);g.filter='none';
+function fit(img,pw,ph){ // cover photo of any shape, shown whole on one page
+  const o=document.createElement('canvas');o.width=Math.min(2400,Math.round(Math.max(img.width,img.height*pw/ph)));o.height=Math.round(o.width*ph/pw);
+  const g=o.getContext('2d'),k=Math.min(o.width/img.width,o.height/img.height),K=Math.max(o.width/img.width,o.height/img.height)*1.1;
+  g.filter='blur(30px) brightness(.6)';g.drawImage(img,(o.width-img.width*K)/2,(o.height-img.height*K)/2,img.width*K,img.height*K);g.filter='none';
   g.drawImage(img,(o.width-img.width*k)/2,(o.height-img.height*k)/2,img.width*k,img.height*k);
   return o;
 }
@@ -248,75 +254,104 @@ function curl(c,p,cx,cy,pw,ph,front,fHalf,back,bHalf){
 }
 
 let studio=null;
-function text(c,str,x,y,size,max,alpha){if(!str)return;c.save();c.globalAlpha=alpha;c.textAlign='center';c.textBaseline='middle';
-  c.font=size+'px Marcellus, Georgia, serif';c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=size*.3;c.fillStyle='#ffedc2';c.fillText(str,x,y,max);c.restore()}
+function text(c,str,x,y,size,max,alpha,dark,font){if(!str)return;c.save();c.globalAlpha=Math.max(0,alpha);c.textAlign='center';c.textBaseline='middle';
+  c.font=size+'px '+(font||'Marcellus, Georgia, serif');if(!dark){c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=size*.25}
+  c.fillStyle=dark?'#2b2116':'#fbf3df';c.fillText(str,x,y,max);c.restore()}
+// long titles break onto two balanced lines instead of being squeezed
+function heading(c,str,x,y,size,max,alpha,dark){
+  c.save();c.font=size+'px Marcellus, Georgia, serif';const words=str.trim().split(/\s+/);let lines=[str.trim()];
+  if(c.measureText(lines[0]).width>max&&words.length>1){let best=1e9;
+    for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' '),b=words.slice(i).join(' '),w=Math.max(c.measureText(a).width,c.measureText(b).width);
+      if(w<best){best=w;lines=[a,b]}}}
+  c.restore();lines.forEach((l,i)=>text(c,l,x,y+(i-(lines.length-1)/2)*size*1.25,size,max,alpha,dark));
+  return lines.length*size*1.25;
+}
+function titleCard(c,W,H,q,d){
+  const a=ease(Math.max(0,Math.min(1,(q-.2)/1.1,(d-q)/.6))),dark=light(),z=1+.02*q/d;
+  c.save();c.translate(W/2,H/2);c.scale(z,z);c.translate(-W/2,-H/2);
+  const h=heading(c,$('title').value,W/2,H*.48,Math.min(H*.09,W*.085),W*.78,a,dark);
+  c.globalAlpha=a;c.fillStyle=dark?'#8d6a2f':'#d9b56a';const w=W*.09*a;c.fillRect(W/2-w/2,H*.48+h/2+H*.035,w,Math.max(2,H*.0025));
+  c.restore();
+}
 function sparkles(c,W,H,time){
   for(let i=0;i<45;i++){const x=((i*397.3)%1000/1000+.02*Math.sin(time*.5+i))*W,
     y=(1-((i*211.7)%1000/1000+time*(.012+(i%5)*.004))%1)*H,r=W*(.0012+(i%4)*.0007);
     c.fillStyle=`rgba(255,222,140,${.25+.55*Math.abs(Math.sin(time*1.7+i))})`;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
 }
-function endPage(c,W,H,q,top=0,h0=H){
-  const a=ease(Math.min(1,q/1.2)),g=1+q*.006;c.fillStyle=`rgba(0,0,0,${.45*a})`;c.fillRect(0,0,W,H);
+function endPage(c,W,H,q,top=0,h0=H,dim=false){
+  const a=ease(Math.min(1,q/1.2)),g=1+q*.004,dark=!dim&&light();
+  if(dim){c.fillStyle=`rgba(0,0,0,${.55*a})`;c.fillRect(0,0,W,H)}
   c.save();c.translate(0,top);H=h0;
-  if(studio){const k=Math.min(W*.7/studio.width,H*.48/studio.height)*g,w=studio.width*k,h=studio.height*k;
+  if(studio){const k=Math.min(W*.6/studio.width,H*.42/studio.height)*g,w=studio.width*k,h=studio.height*k;
     c.globalAlpha=a;c.drawImage(studio,(W-w)/2,H*.34-h/2,w,h);c.globalAlpha=1}
   // only the filled lines are stacked, so there are no gaps
-  const lines=[['sabove',.042],['sname',.085],['sline',.045],['sinfo',.042]].filter(([id])=>$(id).value.trim());
-  let y=(studio?H*.78:H*.5)-lines.reduce((n,[,z])=>n+z,0)*H*.8;
-  for(const [id,z] of lines){text(c,$(id).value,W/2,y+z*H*.8,H*z,W*.86,a);y+=z*H*1.6}
+  const lines=[['sabove',.036],['sname',.08],['sline',.038],['sinfo',.034]].filter(([id])=>$(id).value.trim());
+  let y=(studio?H*.76:H*.5)-lines.reduce((n,[,z])=>n+z,0)*H*.9;
+  for(const [id,z] of lines){text(c,$(id).value,W/2,y+z*H*.9,H*z,W*.84,a,dark,id==='sname'?'':'Manrope, system-ui, sans-serif');y+=z*H*1.8}
   c.restore();
 }
+// one page of a sheet as a print, at any position
+function print(c,img,half,[x,y,w,h]){shadow(c,x,y,w,h);page(c,img,half,x,y,w,h)}
+const lerp=(a,b,p)=>a.map((v,i)=>mix(v,b[i],p));
+const grow=([x,y,w,h],z)=>[x-w*(z-1)/2,y-h*(z-1)/2,w*z,h*z];
 function draw(c,W,H,time){
   background(c,W,H);
   const L=timeline();if(!L.length)return;
-  let s=L[0],q=time;
-  for(const seg of L){s=seg;if(q<=seg.d)break;q-=seg.d}
-  const p=Math.min(1,q/s.d);
-  const finish=()=>{if($('spark').checked)sparkles(c,W,H,time);
-    const dark=Math.max(1-time,time-(total()-1),0);if(dark>0){c.fillStyle=`rgba(0,0,0,${Math.min(1,dark)})`;c.fillRect(0,0,W,H)}};
+  let s=L[0],q=time,n0=0;
+  for(const [n,seg] of L.entries()){s=seg;n0=n;if(q<=seg.d)break;q-=seg.d}
+  const p=Math.max(0,Math.min(1,q/s.d));
+  const finish=()=>{const dark=Math.max(1-time,time-(total()-1),0);if(dark>0){c.fillStyle=`rgba(0,0,0,${Math.min(1,dark)})`;c.fillRect(0,0,W,H)}};
+  // sparkles stay behind the album, never across faces
+  if($('spark').checked)sparkles(c,W,H,time);
+  if(s.type==='title'){titleCard(c,W,H,q,s.d);finish();return}
   if(s.type==='studio'){endPage(c,W,H,q);finish();return}
-  const img=sheets[s.i].img,ratio=img.height/img.width;
-  let bw=Math.min(W*.74,H*.68/ratio);
-  const bh=bw*ratio,pw=bw/2,cy=H/2,cx=W/2,y=cy-bh/2;
-  const close=Math.min(W*.94/bw,H*.9/bh);
-  let zoom=1,fx=0;
-  if(s.type==='in')zoom=mix(1,close,ease(p));
-  if(s.type==='hold')zoom=close*(1+.012*Math.sin(Math.PI*p));
-  if(s.type==='left'||s.type==='right'){
-    // camera glides into one page of the open album, rests, then glides back
-    const e=ease(Math.max(0,Math.min(1,q/1.2,(s.d-q)/1.2)));
-    zoom=mix(1,Math.min(W*.94/pw,H*.92/bh),e);fx=(s.type==='left'?-pw/2:pw/2)*e;
-  }
-  if(s.type==='out')zoom=mix(close,1,ease(p));
-  c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx-fx,-cy);
-  if(s.type==='cover'){
-    shadow(c,cx-pw/2,y,pw,bh);c.drawImage(coverPage(pw,bh),cx-pw/2,y,pw,bh);
-  }else if(s.type==='open'){
-    const e=ease(p),sx=cx-pw/2*(1-e);
-    shadow(c,sx,y,pw,bh);page(c,img,1,sx,y,pw,bh);
-    curl(c,e,sx,cy,pw,bh,coverPage(pw,bh),-1,img,0);
-  }else if(s.type==='turn'){
-    const n=sheets[s.i+1].img;
-    shadow(c,cx-pw,y,bw,bh);page(c,img,0,cx-pw,y,pw,bh);page(c,n,1,cx,y,pw,bh);
-    crease(c,cx,y,bh);
-    curl(c,ease(p),cx,cy,pw,bh,img,1,n,0);
+  const img=spreadImage(s.i),ratio=img.height/img.width;
+  const bw=Math.min(W*.86,H*.74/ratio),bh=bw*ratio,pw=bw/2,cy=H/2,cx=W/2,y=cy-bh/2;
+  const spread=()=>{shadow(c,cx-pw,y,bw,bh);c.drawImage(img,cx-pw,y,bw,bh);crease(c,cx,y,bh)};
+  if(['left','swap','right','back'].includes(s.type)){
+    const k=Math.min(W*.9/pw,H*.88/bh),full=[cx-pw*k/2,cy-bh*k/2,pw*k,bh*k],L0=[cx-pw,y,pw,bh],R0=[cx,y,pw,bh],push=.025;
+    const e=s.type==='left'||s.enter?ease(Math.min(1,q/1.1)):s.type==='back'?1-ease(p):1;
+    spread();veil(c,W,H,e*1.15);
+    if(s.type==='left')print(c,img,0,grow(lerp(L0,full,e),1+push*p));
+    if(s.type==='swap'){const m=ease(p),a=grow(full,1+push),b=[...full];a[0]-=m*W;b[0]+=(1-m)*W;print(c,img,0,a);print(c,img,1,b)}
+    if(s.type==='right')print(c,img,1,s.enter?grow(lerp(R0,full,e),1+push*p):grow(full,1+push*p));
+    if(s.type==='back')print(c,img,1,lerp(R0,grow(full,1+push),e));
   }else{
-    shadow(c,cx-pw,y,bw,bh);c.drawImage(img,cx-pw,y,bw,bh);crease(c,cx,y,bh);
+    const close=Math.min(W*.92/bw,H*.88/bh);
+    let zoom=1+.012*Math.sin(Math.PI*p);
+    if(s.type==='in')zoom=mix(1,close,ease(p));
+    if(s.type==='hold')zoom=close*(1+.012*Math.sin(Math.PI*p));
+    if(s.type==='out')zoom=mix(close,1,ease(p));
+    if(s.type==='turn'||s.type==='open'||s.type==='end')zoom=1;
+    c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx,-cy);
+    if(s.type==='cover'){
+      shadow(c,cx-pw/2,y,pw,bh);c.drawImage(coverPage(pw,bh),cx-pw/2,y,pw,bh);
+    }else if(s.type==='open'){
+      const e=ease(p),sx=cx-pw/2*(1-e);
+      shadow(c,sx,y,pw,bh);page(c,img,1,sx,y,pw,bh);
+      curl(c,e,sx,cy,pw,bh,coverPage(pw,bh),-1,img,0);
+    }else if(s.type==='turn'){
+      const n=spreadImage(s.i+1);
+      shadow(c,cx-pw,y,bw,bh);page(c,img,0,cx-pw,y,pw,bh);page(c,n,1,cx,y,pw,bh);
+      crease(c,cx,y,bh);
+      curl(c,ease(p),cx,cy,pw,bh,img,1,n,0);
+    }else spread();
+    c.restore();
   }
-  c.restore();
-
-  if(time<3)text(c,$('title').value,W/2,H*.92,H*.065,W*.9,Math.min(1,time/1.2,(3-time)*2));
+  // soft fades around the title card and into the studio page
+  if(n0>0&&L[n0-1].type==='title')veil(c,W,H,1-q/.6);
+  if(s.type==='end'&&L[n0+1])veil(c,W,H,(q-(s.d-.6))/.6);
   finish();
 }
 
 const view=$('view').getContext('2d');
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function show(){const n=total();$('seek').max=n;t=Math.min(t,n);$('seek').value=t;
-  $('clock').textContent=fmt(t)+' / '+fmt(n);draw(view,view.canvas.width,view.canvas.height,t)}
+  $('clock').textContent=fmt(t)+' / '+fmt(n);draw(view,view.canvas.width,view.canvas.height,t||(playing?0:Math.min(1.8,n)))}
 function tick(now){if(!playing)return;t+=(now-last)/1000;last=now;
   if(t>=total()){t=total();playing=false;quiet();$('play').textContent='Play'}
   show();requestAnimationFrame(tick)}
-let song=null,actx=null,node=null;
+let song=null,actx=null,node=null,nextId=0;
 const audio=()=>actx||(actx=new AudioContext({sampleRate:48000}));
 function quiet(){if(node){node.stop();node=null}}
 function sing(){quiet();if(!song||!playing)return;node=audio().createBufferSource();node.buffer=song;node.loop=true;node.connect(actx.destination);actx.resume();node.start(0,t%song.duration)}
@@ -330,8 +365,8 @@ $('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     if($('music').value!=='own')return;song=own_song;
     $('status').textContent=`Song ready (${fmt(song.duration)}${mp3&&big?' from the start of a long file':''}). Press Play to hear it.`;sing()}
   catch{$('status').textContent='Could not open that song. Try a shorter MP3.'}};
-function mode(m){document.body.classList.toggle('mobile',m);$('phone').classList.toggle('on',m);$('pc').classList.toggle('on',!m);
-  document.querySelector('meta[name=viewport]').content=!m&&screen.width<760?'width=1100':'width=device-width,initial-scale=1'}
+const narrow=matchMedia('(max-width: 860px)');
+const layout=()=>document.body.classList.toggle('mobile',narrow.matches);
 // Original built-in music, composed here, so there is no licence or copyright claim
 const MOODS={
   piano:{bpm:72,beats:4,bars:32,chords:'C G Am F F G Em Am C Em F G Dm G C C',arp:[0,1,2,3,2,1,2,1],pad:.05,beat:0},
@@ -374,9 +409,9 @@ function chooseMusic(){
     .catch(()=>{$('status').textContent='Could not create the built-in music. Choose your own song.'});
 }
 $('music').onchange=chooseMusic;chooseMusic();
-$('pc').onclick=()=>mode(false);$('phone').onclick=()=>mode(true);mode(screen.width<760);
+narrow.addEventListener('change',layout);layout();
 [...BG,['My own photo','#666','#666']].forEach(([name,a,b],i)=>{const btn=document.createElement('button');btn.title=name;btn.setAttribute('aria-label',name);
-  btn.style.background=`radial-gradient(circle,${a},${b})`;if(i===OWN)btn.textContent='＋';if(!i)btn.className='on';
+  btn.style.background=`radial-gradient(circle,${a},${b})`;if(i===OWN)btn.textContent='＋';if(!i)btn.className='on';btn.type='button';
   btn.onclick=()=>{if(busy)return;if(i===OWN&&!own){$('bgfile').click();return}pick(i)};$('sw').append(btn)});
 function pick(i){$('bg').value=i;[...$('sw').children].forEach((b,j)=>b.classList.toggle('on',i===j));show()}
 $('border').onchange=$('bcol').onchange=show;
@@ -385,12 +420,13 @@ $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'P
 $('seek').oninput=e=>{t=+e.target.value;show();sing()};
 
 function list(){
+  document.body.classList.toggle('empty',!sheets.length);
   $('thumbs').replaceChildren(...sheets.map((s,i)=>{
     const d=document.createElement('div'),m=document.createElement('canvas');
     m.width=450;m.height=450*s.img.height/s.img.width;m.getContext('2d').drawImage(s.img,0,0,m.width,m.height);
-    d.append(m,`${i+1}. ${s.name}`,document.createElement('br'));
+    const cap=document.createElement('span');cap.textContent=`${i+1}. ${s.name}`;cap.title=s.name;d.append(m,cap);
     for(const [txt,fn] of [['‹',()=>{if(i)[sheets[i-1],sheets[i]]=[sheets[i],sheets[i-1]]}],['×',()=>{const [x]=sheets.splice(i,1);x.small.close()}]]){
-      const b=document.createElement('button');b.textContent=txt;b.title=txt==='‹'?'Move earlier':'Remove';
+      const b=document.createElement('button');b.textContent=txt;b.setAttribute('aria-label',txt==='‹'?'Move earlier':'Remove');b.title=txt==='‹'?'Move earlier':'Remove';
       b.onclick=()=>{if(busy||pending)return;fn();list()};d.append(b)}
     return d}));
   loading(0);show();
@@ -399,16 +435,20 @@ $('files').onchange=async e=>{
   const fs=e.keep?[...e.target.files]:[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   if(!fs.length)return;loading(1);sheets.forEach(s=>s.small.close());sheets=[];let bad=[];show();
   for(const [i,f] of fs.entries()){$('status').textContent=`Loading sheet ${i+1} of ${fs.length}`;
-    try{const small=await load(f,true);sheets.push({name:f.name,file:f,small,img:small})}catch{bad.push(f.name)}}
+    try{const small=await load(f,true);sheets.push({id:++nextId,name:f.name,file:f,small,img:small})}catch{bad.push(f.name)}}
   loading(-1);
-  t=0;list();$('status').textContent=bad.length?'Could not open: '+bad.join(', ')+'. Save them as RGB JPEG and add again.':`${sheets.length} sheets ready.`;
+  t=0;list();$('status').textContent=bad.length?'Could not open: '+bad.join(', ')+'. Save them as RGB JPEG and add again.':ready();
 };
+const ready=()=>{const n=sheets.length;if(reel())return `${n} photo${n===1?'':'s'} ready.`;
+  const k=book().list.length;return `${n} image${n===1?'':'s'} ready, ${k} album spread${k===1?'':'s'}.`};
 async function pickImage(e,make,use){const f=e.target.files[0];if(!f)return;loading(1);
   try{use(await make(f))}catch{$('status').textContent='Could not open '+f.name+'. Save it as an RGB JPEG or PNG and add it again.'}
   loading(-1);show()}
 $('cover').onchange=e=>pickImage(e,f=>load(f),img=>{cover?.close();cover=img;coverKey='';t=0});
-$('bgfile').onchange=e=>pickImage(e,f=>createImageBitmap(f),img=>{own?.close();own=img;pick(OWN)});
+$('bgfile').onchange=e=>pickImage(e,f=>createImageBitmap(f),img=>{own?.close();own=img;ownVersion++;pick(OWN)});
 for(const id of ['bg','hold','turn','tour'])$(id).onchange=show;
+$('layout').onchange=()=>{t=0;show();if(sheets.length)$('status').textContent=ready()};
+addEventListener('beforeunload',e=>{if(sheets.length)e.preventDefault()});
 $('studio').onchange=e=>pickImage(e,f=>createImageBitmap(f),img=>{studio?.close();studio=img});
 // lets the same file be chosen again
 for(const el of document.querySelectorAll('input[type=file]'))el.onclick=()=>el.value='';
@@ -448,7 +488,7 @@ $('render').onclick=async()=>{
     if(!(await VideoEncoder.isConfigSupported(config)).supported)throw Error('This computer cannot encode this quality. Try 1080p.');
     busy=true;stop=false;playing=false;quiet();$('play').textContent='Play';
     for(const el of document.querySelectorAll('input,select,#render,#play'))el.disabled=true;
-    $('cancel').hidden=false;$('save').hidden=$('share').hidden=true;
+    $('cancel').hidden=false;$('save').hidden=$('share').hidden=true;$('progress').hidden=false;$('bar').style.width='0';
     navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{});
     // write to app storage while rendering, so long videos don't fill the memory
     try{dir=await navigator.storage.getDirectory();handle=await dir.getFileHandle(next,{create:true});stream=await handle.createWritable()}catch{stream=null}
@@ -472,7 +512,7 @@ $('render').onclick=async()=>{
       const f=new VideoFrame(o,{timestamp:i*1e6/fps,duration:1e6/fps});
       enc.encode(f,{keyFrame:i%60===0});f.close();
       while(enc.encodeQueueSize>4&&!fail)await new Promise(r=>setTimeout(r,4));
-      if(i%15===0){status.textContent=`Rendering ${Math.floor(i/frames*100)}%`+(i?`, about ${Math.ceil((Date.now()-began)/i*(frames-i)/60000)} min left`:'')+'. Keep this screen open.';view.drawImage(o,0,0,view.canvas.width,view.canvas.height);await new Promise(r=>setTimeout(r))}
+      if(i%15===0){$('bar').style.width=i/frames*100+'%';status.textContent=`Rendering ${Math.floor(i/frames*100)}%`+(i?`, about ${Math.ceil((Date.now()-began)/i*(frames-i)/60000)} min left`:'')+'. Keep this screen open.';view.drawImage(o,0,0,view.canvas.width,view.canvas.height);await new Promise(r=>setTimeout(r))}
     }
     if(stop){if(stream)await stream.abort();status.textContent='Render cancelled.'}
     else{
@@ -499,7 +539,7 @@ $('render').onclick=async()=>{
       if(dir){for(const n of [slot,'render.mp4'])if(n)dir.removeEntry(n).catch(()=>{});slot=stream?next:''}
       const a=$('save');URL.revokeObjectURL(a.href);a.href=URL.createObjectURL(video);a.download=file;a.hidden=false;
       $('share').hidden=!navigator.canShare?.({files:[video]});
-      status.textContent=`Video ready (${Math.round(video.size/1e6)} MB). Tap Save video.`;
+      status.textContent=`Video ready (${Math.round(video.size/1e6)} MB). Select Save video.`;
     }
   }catch(e){
     if(stream)stream.abort().catch(()=>{});
@@ -508,10 +548,23 @@ $('render').onclick=async()=>{
   if(enc&&enc.state!=='closed')enc.close();
   await sharpen([]);
   if(video){$('save').hidden=false;$('share').hidden=!navigator.canShare?.({files:[video]})}
-  lock?.release();busy=false;$('cancel').hidden=true;
+  lock?.release();busy=false;$('cancel').hidden=true;$('progress').hidden=true;
   for(const el of document.querySelectorAll('input,select,#render,#play'))el.disabled=false;
 };
 show();
+
+// tabs, file names, drag and drop
+function tab(name){for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===name);
+  for(const p of document.querySelectorAll('[data-panel]'))p.hidden=p.dataset.panel!==name}
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>tab(b.dataset.tab);
+tab('media');
+const named=(id,name)=>{const el=$(id).closest('.file')?.querySelector('small');if(el&&name)el.textContent=name};
+for(const id of ['cover','studio','song','bgfile'])$(id).addEventListener('change',e=>named(id,e.target.files[0]?.name));
+$('emptyadd').onclick=()=>$('files').click();
+const stage=document.querySelector('.stage');
+for(const type of ['dragover','drop'])addEventListener(type,e=>e.preventDefault());
+addEventListener('drop',e=>{const files=[...e.dataTransfer.files].filter(f=>/^image\/(jpeg|png|webp)$/.test(f.type));
+  if(files.length&&!busy&&!pending)$('files').onchange({target:{files}})});
 </script>
 <script src="reels.js"></script>
 </body></html>
