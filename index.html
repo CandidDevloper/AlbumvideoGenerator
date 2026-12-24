@@ -320,17 +320,20 @@ function draw(c,W,H,time){
   const img=spreadImage(s.i),ratio=img.height/img.width;
   let bw=Math.min(W*.74,H*.68/ratio);
   const bh=bw*ratio,pw=bw/2,cy=H/2,cx=W/2,y=cy-bh/2;
-  const close=Math.min(W*.94/bw,H*.9/bh);
+  const framed=$('border').value!=='none',fitW=framed?.88:.94,fitH=framed?.85:.92;
+  const close=Math.min(W*fitW/bw,H*Math.min(fitH,.9)/bh);
   let zoom=1,fx=0;
   if(s.type==='in')zoom=mix(1,close,ease(p));
   if(s.type==='hold')zoom=close*(1+.012*Math.sin(Math.PI*p));
   if(s.type==='left'||s.type==='right'){
     // camera glides into one page of the open album, rests, then glides back
     const e=ease(Math.max(0,Math.min(1,q/1.2,(s.d-q)/1.2)));
-    zoom=mix(1,Math.min(W*.94/pw,H*.92/bh),e);fx=(s.type==='left'?-pw/2:pw/2)*e;
+    zoom=mix(1,Math.min(W*fitW/pw,H*fitH/bh),e);fx=(s.type==='left'?-pw/2:pw/2)*e;
   }
   if(s.type==='out')zoom=mix(close,1,ease(p));
-  c.save();c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx-fx,-cy);
+  c.save();
+  if(framed){const inset=W*.034,side=W*({corners:.08,deco:.08,vine:.05}[$('border').value]||.034);c.beginPath();c.rect(side,inset,W-2*side,H-2*inset);c.clip()}
+  c.translate(cx,cy);c.scale(zoom,zoom);c.translate(-cx-fx,-cy);
   if(s.type==='cover'){
     shadow(c,cx-pw/2,y,pw,bh);c.drawImage(coverPage(pw,bh),cx-pw/2,y,pw,bh);
   }else if(s.type==='open'){
